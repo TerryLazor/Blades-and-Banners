@@ -336,7 +336,7 @@ const WHO=['the miller','a farmer\'s widow','the blacksmith','the harbourmaster'
 /* ================= STATE ================= */
 let S,B=null;
 const UI={tab:'exp',bf:'all',delay:350,auto:false,cf:null,cr:{cls:'warrior',g:'M',bd:'a'},busy:false,sel:null};
-const fresh=()=>({v:5,relv:[],deep:0,plan:{},scout:{},kills:{},renown:0,board:[],reqs:[],reqDone:0,clears:{},pet:[],leg:{},day:1,gold:500,heroes:[],items:[],pot:{hp:3,sta:1,ene:1},parties:[],nid:1,me:null,clan:'',cleared:{},bonds:{},tav:[],hired:0,fallen:[]});
+const fresh=()=>({v:5,cd:{},relv:[],deep:0,plan:{},scout:{},kills:{},renown:0,board:[],reqs:[],reqDone:0,clears:{},pet:[],leg:{},day:1,gold:500,heroes:[],items:[],pot:{hp:3,sta:1,ene:1},parties:[],nid:1,me:null,clan:'',cleared:{},bonds:{},tav:[],hired:0,fallen:[]});
 const hero=id=>S.heroes.find(h=>h.id===id);
 const item=id=>id&&S.items.find(i=>i.id===id);
 const need=l=>100+60*(l-1);
@@ -371,11 +371,14 @@ function gapLine(cls){const hs=S.heroes,has=c=>hs.some(h=>h.cls===c),sp=hs.filte
   return''}
 function reqRank(l){const ml=hero(S.me).lvl;return Math.min(5,Math.floor((l-1)/6)+(l>ml+1?1:0))}
 function mkReq(){const zs=Z.map((z,i)=>i).filter(i=>unlocked(i)&&!Z[i].endless),zi=pick(zs),z=Z[zi],t=pick(['hunt','hunt','hunt','deliver','fund','clear']),who=pick(WHO),id='q'+(S.nid++),exp=S.day+6;
-  if(t==='hunt'){const f=pick(z.foes)[0],n=6+RI(0,3)*2+zi*2;return{id,t,foe:f,n,z:zi,g:Math.round(30+zi*30+n*5),rn:3+zi*2,exp,who,txt:`“${esc(f)} keep raiding the roads near ${z.n}. Put down ${n} of them.”`}}
-  if(t==='deliver'){const k=pick(['hp','sta','ene','hs','he']),n=RI(1,3);return{id,t,pk:k,n,g:Math.round(PO[k].p*n*1.7),rn:3,exp,who,txt:`“The sick ward needs ${n} × ${PO[k].n}. We'll pay well.”`}}
+  if(t==='hunt'){const ti=pick([0,0,0,1,1,2]),g=Math.round((30+zi*30)*[1,3.5,7][ti]),rn=Math.round((3+zi*2)*[1,2.5,5][ti]),ex=S.day+[6,8,12][ti];
+    if(ti===2&&Math.random()<.5){const fs=[...z.foes].sort(()=>Math.random()-.5).slice(0,3).map(f=>f[0]);return{id,t,ti,multi:fs.map(f=>[f,25]),z:zi,g,rn,gear:1,exp:ex,who,txt:`“The roads near ${z.n} are crawling. Put down 25 each of ${fs.map(esc).join(', ')}.”`}}
+    const f=pick(z.foes)[0],n=[10,50,100][ti];return{id,t,ti,foe:f,n,z:zi,g,rn,gear:ti===2?1:0,exp:ex,who,txt:`“${esc(f)} keep raiding the roads near ${z.n}. Put down ${n} of them.”`}}
+  if(t==='deliver'){const ti=0,k=pick(['hp','sta','ene','hs','he']),n=RI(1,3);return{id,t,pk:k,n,g:Math.round(PO[k].p*n*1.7),rn:3,exp,who,txt:`“The sick ward needs ${n} × ${PO[k].n}. We'll pay well.”`}}
   if(t==='fund'){const c=50+zi*40+RI(0,3)*10;return{id,t,cost:c,g:0,rn:6+zi*3,exp,who,txt:`“The ${pick(['bridge','well','chapel roof','town wall','orphanage'])} needs repairs. Could you spare ${c} g?”`}}
   return{id,t,z:zi,g:80+zi*60,rn:8+zi*4,exp,who,txt:`“Something foul has settled in ${z.n}. Conquer it, and the town will remember.”`}}
-function reqState(q){if(q.t==='hunt'){const c=(S.kills[q.foe]||0)-q.base;return{done:c>=q.n,txt:`${Math.min(c,q.n)}/${q.n} defeated`}}
+function reqState(q){if(q.t==='hunt'&&q.multi){const pr=q.multi.map(([f,n])=>[f,n,Math.min(n,(S.kills[f]||0)-(q.bases[f]||0))]);return{done:pr.every(x=>x[2]>=x[1]),txt:pr.map(([f,n,c])=>`${esc(f)} ${c}/${n}`).join(' · ')}}
+  if(q.t==='hunt'){const c=(S.kills[q.foe]||0)-q.base;return{done:c>=q.n,txt:`${Math.min(c,q.n)}/${q.n} defeated`}}
   if(q.t==='clear'){const c=(S.clears[q.z]||0)-q.base;return{done:c>=1,txt:c>=1?'Conquered':'Not yet conquered'}}
   if(q.t==='deliver'){const c=S.pot[q.pk]||0;return{done:c>=q.n,txt:`You have ${c}/${q.n} in storage`}}
   return{done:S.gold>=q.cost,txt:`Costs ${q.cost} g`}}
@@ -506,8 +509,8 @@ function vTavern(){const rk=rank();
   <h2>Tonight's recruits</h2>${S.hired===S.day?'<p class="note" style="margin-top:0">You\'ve hired someone today. Come back tomorrow.</p>':''}
   <div class="grid">${S.tav.map(recCard).join('')}</div>
   <h2>Notice board</h2><p class="sm mut" style="margin-top:-4px">Townsfolk post requests here. Accept up to 3 at a time. Completing them earns gold and renown.</p>
-  ${S.reqs.length?`<div class="list">${S.reqs.map(q=>{const st=reqState(q);return `<div class="it" style="--rc:var(--gold)"><div><b>${esc(q.who[0].toUpperCase()+q.who.slice(1))}</b><span class="sm">${q.txt}<br>${st.txt} · Reward: ${q.g?q.g+' g, ':''}${q.rn} renown</span></div><div style="display:flex;flex-direction:column;gap:4px"><button class="btn sm" data-a="qdone" data-id="${q.id}" ${st.done?'':'disabled'}>${q.t==='deliver'?'Hand over':q.t==='fund'?'Donate':'Claim'}</button><button class="btn ghost sm" data-a="qdrop" data-id="${q.id}">Drop</button></div></div>`}).join('')}</div>`:''}
-  <div class="list">${S.board.map(q=>`<div class="it" style="--rc:var(--line)"><div><b>${esc(q.who[0].toUpperCase()+q.who.slice(1))}</b><span class="sm">${q.txt}<br>Reward: ${q.g?q.g+' g, ':''}${q.rn} renown · on the board for ${q.exp-S.day} more day(s)</span></div><button class="btn sm" data-a="qacc" data-id="${q.id}" ${S.reqs.length>=3?'disabled':''}>Accept</button></div>`).join('')||'<p class="sm mut">Nothing posted today.</p>'}</div>
+  ${S.reqs.length?`<div class="list">${S.reqs.map(q=>{const st=reqState(q);return `<div class="it" style="--rc:var(--gold)"><div><b>${esc(q.who[0].toUpperCase()+q.who.slice(1))}</b> ${q.ti!=null?`<span class="tagt" style="color:${['var(--grn)','var(--gold)','var(--red)'][q.ti]}">${['Easy','Medium','Hard'][q.ti]}</span>`:''}<span class="sm">${q.txt}<br>${st.txt} · Reward: ${q.g?q.g+' g, ':''}${q.rn} renown</span></div><div style="display:flex;flex-direction:column;gap:4px"><button class="btn sm" data-a="qdone" data-id="${q.id}" ${st.done?'':'disabled'}>${q.t==='deliver'?'Hand over':q.t==='fund'?'Donate':'Claim'}</button><button class="btn ghost sm" data-a="qdrop" data-id="${q.id}">Drop</button></div></div>`}).join('')}</div>`:''}
+  <div class="list">${S.board.map(q=>`<div class="it" style="--rc:var(--line)"><div><b>${esc(q.who[0].toUpperCase()+q.who.slice(1))}</b> ${q.ti!=null?`<span class="tagt" style="color:${['var(--grn)','var(--gold)','var(--red)'][q.ti]}">${['Easy','Medium','Hard'][q.ti]}</span>`:''}<span class="sm">${q.txt}<br>Reward: ${q.g?q.g+' g, ':''}${q.rn} renown${q.gear?', a piece of gear':''} · on the board for ${q.exp-S.day} more day(s)</span></div><button class="btn sm" data-a="qacc" data-id="${q.id}" ${S.reqs.length>=3?'disabled':''}>Accept</button></div>`).join('')||'<p class="sm mut">Nothing posted today.</p>'}</div>
   <h2>Potion shop</h2><p class="sm mut" style="margin-top:-4px">Bought potions go to your storage. Pack up to 10 into a party's bag before it sets out.</p>
   <div class="shop">${Object.entries(PO).map(([k,p])=>`<div class="it" style="--rc:var(--grn)"><div><b>${p.n}</b><span class="sm">${p.d} · you have ${S.pot[k]||0}</span></div><button class="btn sm" data-a="buy" data-k="${k}">${p.p} g</button></div>`).join('')}</div>
   <h2>Lodging</h2><div class="card sm">Heroes staying at the tavern pay <b>5 g + 1 g per level</b> each night. Tonight's bill: <b style="color:var(--gold)">${nightCost()} g</b> for ${stayers().length} hero(es). Training, odd jobs and scouting are set on the Expeditions tab.</div>`}
@@ -527,6 +530,11 @@ const taskOf=h=>{const t=h.task||'train';return t.startsWith('scout')?{k:'scout'
 const nightCost=()=>stayers().reduce((a,h)=>a+5+h.lvl,0);
 const bagN=p=>Object.values(p.bag).reduce((a,b)=>a+b,0);
 const unlocked=i=>Z[i].endless?!!S.cleared[5]:i===0||!!S.cleared[i-1];
+const DIFF=[{n:'Easy',cnt:1,lv:0,rm:.5,rr:0,rn:.5,bh:1},{n:'Medium',cnt:5,lv:0,rm:1,rr:.05,rn:1,bh:1},{n:'Hard',cnt:20,lv:1,rm:2.8,rr:.10,rn:1.5,bh:1.25},{n:'Extreme',cnt:50,lv:2,rm:6,rr:.15,rn:2,bh:1.5}];
+const cdOf=z=>S.cd&&S.cd[z]!=null?S.cd[z]:-1;
+const diffOpen=(z,d)=>Z[z].endless?d===1:d===0||cdOf(z)>=d-1;
+const pm=c=>1+.13*Math.log2(Math.max(1,c));
+const dn=u=>u.cnt0>1?`${u.name} ×${u.alive}`:u.name;
 const isBoss=(z,st)=>z.endless?st%5===0:st===z.st;
 const stTxt=(z,st)=>z.endless?`floor ${st}`:`stage ${st} of ${z.st}`;
 function maxHP(h,p){return stats(h,{bl:p.run&&p.run.bl}).hp}
@@ -559,10 +567,12 @@ function partyCard(p){const z=p.state==='field'?Z[p.run.z]:null;
     return `<div class="party"><div class="ph"><div><h3 style="font-size:19px">${esc(p.name)}</h3><span class="sm mut">At the tavern · ${mem.length}/4 heroes · bag ${bagN(p)}/10</span></div><button class="btn ghost sm" data-a="pedit" data-p="${p.id}">Edit</button></div>
     <div class="pb"><div class="avs">${mem.map(h=>`<button class="pc" data-a="hero" data-id="${h.id}">${hav(h,30)}${esc(h.name)} <span class="mut">Lv ${h.lvl}</span></button>`).join('')||'<span class="mut sm">No heroes yet — tap Edit.</span>'}</div>
     <label for="d${p.id}">Orders for today</label><select id="d${p.id}" data-a="dest" data-p="${p.id}"><option value="-1">Stay and train at the tavern</option>${Z.map((z,i)=>unlocked(i)?`<option value="${i}" ${p.dest===i?'selected':''}>Set out: ${z.n} (${z.endless?`Lv ${z.lvl}+, endless`:`Lv ${z.lvl}–${stL(z,z.st)}, ${z.st} days`})${S.cleared[i]?' ✓':''}</option>`:'').join('')}</select>
+    ${p.dest>=0&&!Z[p.dest].endless?`<label>Difficulty</label><div class="seg3" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-top:0">${DIFF.map((x,i)=>`<button class="${(p.diff??0)===i?'on':''}" data-a="diff" data-p="${p.id}" data-v="${i}" ${diffOpen(p.dest,i)?'':'disabled style="opacity:.35"'}>${x.n}</button>`).join('')}</div>
+    <p class="sm mut" style="margin:6px 0 0">${['Easy: a single enemy per stage. Safe, small rewards.','Medium: about 5 enemies per stage.','Hard: about 20 enemies per stage, 1 level higher, bigger boss escort, 10% rare gear chance.','Extreme: about 50 enemies per stage, 2 levels higher, huge escort, 15% rare gear chance.'][p.diff??0]}${diffOpen(p.dest,(p.diff??0)+1)||(p.diff??0)===3?'':` Clear ${DIFF[p.diff??0].n} to unlock ${DIFF[(p.diff??0)+1].n}.`}</p>`:''}
     ${p.dest>=0?`<p class="sm mut" style="margin:6px 0 0">${Z[p.dest].k}: ${Z[p.dest].hint} Boss: ${Z[p.dest].boss[0]}.</p>${scoutTxt(p.dest)}`:''}
     <div class="row"><button class="btn ghost sm" data-a="pack" data-p="${p.id}">Pack bag (${bagN(p)}/10)</button>${mem.length?`<button class="btn ghost sm" data-a="aeqp" data-p="${p.id}">Auto-equip party</button>`:''}</div>${mem.length?`<details style="margin-top:10px"><summary class="sm" style="cursor:pointer;min-height:32px">Formation</summary>${formUI(p)}</details>`:''}</div></div>`}
   const r=p.run,ob=objections(p),ref=ob.filter(o=>o.refuse);
-  return `<div class="party" style="--zc:${z.col}"><div class="ph"><div><h3 style="font-size:19px">${esc(p.name)}</h3><span class="sm">${z.n} · ${z.k} · ${stTxt(z,r.stage)}${isBoss(z,r.stage)?' (boss)':''}</span></div></div>
+  return `<div class="party" style="--zc:${z.col}"><div class="ph"><div><h3 style="font-size:19px">${esc(p.name)}</h3><span class="sm">${z.n} · ${DIFF[r.diff??1].n} · ${stTxt(z,r.stage)}${isBoss(z,r.stage)?' (boss)':''}</span></div></div>
   <div class="pb">${z.endless?`<p class="sm" style="margin:6px 0">Deepest floor reached: ${S.deep||0}</p>`:`<div class="pips">${Array.from({length:z.st},(_,i)=>`<i class="${i+1<r.stage?'d':''}"></i>`).join('')}</div>`}
   ${mem.map(h=>{const m=memState(p,h);return `<div class="mrow" style="${m.down?'opacity:.4':''}">${hav(h,36)}<div class="mbars"><span class="sm"><b>${esc(h.name)}</b> ${m.down?'· Downed':`${m.hp}/${m.mh} HP`}</span><div class="bar"><i style="width:${m.hp/m.mh*100}%"></i></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:4px"><div class="bar st"><i style="width:${m.sta/m.ms*100}%"></i></div><div class="bar en"><i style="width:${m.ene/Math.max(1,m.me)*100}%"></i></div></div></div></div>`}).join('')}
   ${S.scout[r.z]?`<div class="note sm">Next stage (scouted, enemy Lv ${stL(z,r.stage)}):<br>${isBoss(z,r.stage)?foeLine(z,z.boss,1)+'<br>':''}${[...new Set(plan(r.z)[(r.stage-1)%plan(r.z).length])].map(f=>foeLine(z,z.foes[f],0)).join('<br>')}</div>`:''}<p class="sm" style="margin:10px 0 0">Loot: <b style="color:var(--gold)">${r.gold} g</b> · ${r.items.length} item(s) · Bag: ${Object.entries(p.bag).filter(([,n])=>n).map(([k,n])=>PO[k].n+' ×'+n).join(', ')||'empty'}${Object.keys(r.bl).length?'<br>Blessings: '+r.bln.join(', '):''}</p>
@@ -672,12 +682,12 @@ const TASKS={train:'Train at the tavern (5% XP)',xp:'Odd job for experience (15%
 const stL=(z,st)=>z.endless?z.lvl+(st-1):z.lvl+Math.floor((st-1)*.6);
 const MUL={atk:1,def:1,sat:1,sdf:1,spd:1};
 function S_(u,k){let v=u.s[k];const add=u.fx.filter(f=>f.k===k).reduce((a,f)=>a+f.v,0);return MUL[k]?Math.max(v*.1,v*(1+add)):v+add*100}
-const nm=u=>`<b class="${u.side?'e':'h'}">${esc(u.name)}</b>`;
+const nm=u=>`<b class="${u.side?'e':'h'}">${esc(dn(u))}</b>`;
 function mkHU(h,p){const r=p.run,s=stats(h,{bond:bondBonus(h.id,p.mem),bl:r.bl}),w=item(h.gear.weapon);
   return{side:0,id:h.id,h,name:h.name,cls:h.cls,s,max:s.hp,hp:r.down[h.id]?0:Math.min(r.hp[h.id],s.hp),sta:Math.min(r.sta[h.id],s.sta),ene:Math.min(r.ene[h.id],s.ene),fx:[],shield:0,taunt:0,grit:!!(w&&w.grit),moves:h.mv.map(i=>CL[h.cls].mv[i]),main:h.main,row:rowOf(p,h.id)}}
 function mkEU(f,L,boss,ps=4){const a=(54+16.5*(L-1))*f[3]*(boss?1.12:1);
   const s={hp:Math.round((540+172*(L-1))*f[2]*(boss?1.2+.25*Math.min(4,ps):1)),atk:Math.round(a),sat:Math.round(a),def:Math.round((38+10*(L-1))*f[4]),sdf:Math.round((38+10*(L-1))*f[5]),spd:Math.round(f[6]+(L-1)*.7),crit:5,cd:150,ls:0};
-  return{side:1,boss,name:f[0],dt:f[1],role:f[8],amb:f[8]==='A',s,max:s.hp,hp:s.hp,bar:60,bmax:100,mv:EM[f[7]],fx:[],shield:0,taunt:0,row:'F'}}
+  return{side:1,boss,cnt0:1,alive:1,name:f[0],dt:f[1],role:f[8],amb:f[8]==='A',s,max:s.hp,hp:s.hp,bar:60,bmax:100,mv:EM[f[7]],fx:[],shield:0,taunt:0,row:'F'}}
 function addFx(u,list){for(const[k,v,n]of list){const e=u.fx.find(f=>f.k===k&&Math.sign(f.v)===Math.sign(v));if(e){e.v=Math.sign(v)*Math.max(Math.abs(e.v),Math.abs(v));e.n=Math.max(e.n,n)}else u.fx.push({k,v,n})}}
 function tick(u){for(const f of u.fx)f.n--;u.fx=u.fx.filter(f=>f.n>0);if(u.taunt>0)u.taunt--}
 function hpHeal(u,amt,quiet){amt=Math.round(Math.min(amt,u.max-u.hp));if(amt<=0||u.hp<=0)return 0;u.hp+=amt;if(!quiet){u.fxt='+'+amt;u.fxc='heal'}return amt}
@@ -689,7 +699,7 @@ function damage(a,t,o){
   if(ty==='P'){A=S_(a,'atk')*(1+(b.atk||0));D=S_(t,'def')}
   else if(ty==='S'){A=S_(a,'sat')*(1+(b.sat||0));D=S_(t,'sdf')}
   else{A=(S_(a,'atk')*(1+(b.atk||0))+S_(a,'sat')*(1+(b.sat||0)))/2;D=Math.min(S_(t,'def'),S_(t,'sdf'))}
-  let raw=2.2*A*(o.m||1)*A/(A+D)*R(.92,1.08)*(o.aoe&&(t.side===0||B.z.smart)?ROWM[t.row||'F']:1)*(a.side===0&&MELEE[a.cls]?MPENC[a.cls][a.row||'F']:1);
+  let raw=2.2*A*(o.m||1)*A/(A+D)*R(.92,1.08)*(a.side===1&&a.cnt0>1?pm(a.alive):1)*(o.aoe&&(t.side===0||B.z.smart)?ROWM[t.row||'F']:1)*(a.side===0&&MELEE[a.cls]?MPENC[a.cls][a.row||'F']:1);
   const crit=Math.random()*100<S_(a,'crit')+(o.cr||0);if(crit)raw*=(a.s.cd+(o.cdb||0))/100;
   raw=Math.max(1,Math.round(raw));let ab=0;
   if(t.shield>0){ab=Math.min(t.shield,raw);t.shield-=ab;raw-=ab}
@@ -698,7 +708,7 @@ function damage(a,t,o){
   B.log.push(`${nm(a)} ${o.verb||'hits'} ${nm(t)} for <b>${raw}</b> <span class="t${ty}">${TN[ty].toLowerCase()}</span>${crit?' <i class="crit">CRIT</i>':''}${ab?` (${ab} blocked)`:''}${t.hp<=0?` — ${esc(t.name)} ${t.side?'is defeated':t.main?'is downed':'falls'}!`:''}`);
   if(a.side===0&&B.st[a.id])B.st[a.id].dmg+=raw;if(t.side===0&&B.st[t.id])B.st[t.id].took+=raw;
   if(t.hp<=0&&t.side===0)B.falls.push(t.id);
-  if(t.hp<=0&&t.side===1)S.kills[t.name]=(S.kills[t.name]||0)+1;
+  if(t.side===1){const al=t.hp<=0?0:Math.ceil(t.cnt0*t.hp/t.max),k=t.alive-al;if(k>0){S.kills[t.name]=(S.kills[t.name]||0)+k;B.kills=(B.kills||0)+k}t.alive=al}
   return raw}
 function reach(u){const foes=live(u.side?B.H:B.E);if(u.side||!MELEE[u.cls]||u.cls==='rogue')return foes;for(const r of['F','M','B']){const x=foes.filter(f=>f.row===r);if(x.length)return x}return foes}
 function eTarget(u){const H=live(B.H);if(!H.length)return null;const tt=H.filter(h=>h.taunt>0);if(tt.length)return pick(tt);
@@ -757,7 +767,7 @@ function enemyAI(u){if(canPay(u,u.mv)&&Math.random()<.6)return doMove(u,u.mv,eTa
 function ucard(u,i){const k=u.side?(u.boss?'boss':'foe'):CL[u.cls].w,col=u.side?(u.boss?'#7a1a26':'#4d2633'):CL[u.cls].col;
   const pk=UI.sel&&UI.sel.need&&u.hp>0&&(UI.sel.need==='foe'?u.side===1&&(!UI.sel.pool||UI.sel.pool.includes(u)):u.side===0);
   const ef=[...u.fx.map(f=>`${f.v>0?'▲':'▼'}${STN[f.k].replace('SP.','S')}`),u.shield>0?'Shield '+u.shield:'',u.taunt>0?'Taunt':''].filter(Boolean).join(' ');
-  const h=`<div class="u${u.side?' foe':''}${u.hp<=0?' dead':''}${u.hit?' hit':''}${B.cur===u?' act':''}${pk?' pick':''}" ${pk?`data-a="tgt" data-s="${u.side}" data-i="${i}" role="button" tabindex="0"`:''}>${av(k,col,u.boss?44:34)}<span class="un">${esc(u.name)}</span>${u.side&&u.amb?'<span class="sm" style="color:#ff9b93">Assassin</span>':''}<div class="bar hpb"><i style="width:${u.hp/u.max*100}%"></i></div><span class="sm">${Math.ceil(u.hp)}/${u.max}</span>${u.side?`<div class="bar en" title="Move bar"><i style="width:${u.bar}%"></i></div><span class="sm t${u.dt}">${u.dt==='P'?'Physical':'Special'}</span>`:`<div class="bar st"><i style="width:${u.sta/Math.max(1,u.s.sta)*100}%"></i></div><div class="bar en"><i style="width:${u.ene/Math.max(1,u.s.ene)*100}%"></i></div>`}${ef?`<span class="ef">${ef}</span>`:''}${u.fxt?`<em class="fx ${u.fxc||''}">${u.fxt}</em>`:''}</div>`;
+  const h=`<div class="u${u.side?' foe':''}${u.hp<=0?' dead':''}${u.hit?' hit':''}${B.cur===u?' act':''}${pk?' pick':''}" ${pk?`data-a="tgt" data-s="${u.side}" data-i="${i}" role="button" tabindex="0"`:''}>${av(k,col,u.boss?44:34)}<span class="un">${esc(dn(u))}</span>${u.side&&u.amb?'<span class="sm" style="color:#ff9b93">Assassin</span>':''}<div class="bar hpb"><i style="width:${u.hp/u.max*100}%"></i></div><span class="sm">${Math.ceil(u.hp)}/${u.max}</span>${u.side?`<div class="bar en" title="Move bar"><i style="width:${u.bar}%"></i></div><span class="sm t${u.dt}">${u.dt==='P'?'Physical':'Special'}</span>`:`<div class="bar st"><i style="width:${u.sta/Math.max(1,u.s.sta)*100}%"></i></div><div class="bar en"><i style="width:${u.ene/Math.max(1,u.s.ene)*100}%"></i></div>`}${ef?`<span class="ef">${ef}</span>`:''}${u.fxt?`<em class="fx ${u.fxc||''}">${u.fxt}</em>`:''}</div>`;
   u.fxt=null;u.hit=0;return h}
 function rowsHTML(list,foe){const order=foe?['B','M','F']:['F','M','B'];return order.map(r=>{const it=list.map((x,i)=>[x,i]).filter(([x])=>x.row===r);if(!it.length)return'';return `<div style="display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px;align-items:center;margin:4px 0"><span style="font-size:10px;color:#fffa">${foe&&!B.z.smart&&r==='F'?'Swarm':ROWN[r]}</span><div class="side" style="margin:0">${it.map(([x,i])=>ucard(x,i)).join('')}</div></div>`}).join('')}
 function drawB(){if(!B)return;const z=B.z,u=B.cur;
@@ -772,7 +782,7 @@ function drawB(){if(!B)return;const z=B.z,u=B.cur;
   <section class="arena" style="--zc:${z.col}">${rowsHTML(B.E,1)}<div style="height:1px;background:#fff3;margin:6px 0"></div>${rowsHTML(B.H,0)}</section>
   <div class="act">${act}</div><div class="log">${B.log.slice(-7).map(l=>`<p>${l}</p>`).join('')}</div>`}
 function drawPre(){const p=B.p,r=p.run,z=B.z;for(const u of B.H)u.row=rowOf(p,u.id);
-  $('#view').innerHTML=`<section class="arena" style="--zc:${z.col}"><h3 style="font-size:21px">${esc(p.name)} · ${z.n}</h3><p class="sm" style="margin:4px 0 6px">${B.boss?(z.endless?'Floor '+r.stage+' — warden fight':'Final stage — boss fight'):(z.endless?'Floor '+r.stage:'Stage '+r.stage+' of '+z.st)} · enemy level ${B.L} · ${z.smart?'organised enemy in rows':'a swarm, boss at the back'}</p>
+  $('#view').innerHTML=`<section class="arena" style="--zc:${z.col}"><h3 style="font-size:21px">${esc(p.name)} · ${z.n}</h3><p class="sm" style="margin:4px 0 6px">${DIFF[r.diff??1].n} · ${B.boss?(z.endless?'Floor '+r.stage+' — warden fight':'Final stage — boss fight'):(z.endless?'Floor '+r.stage:'Stage '+r.stage+' of '+z.st)} · ${B.E.reduce((a,e)=>a+e.cnt0,0)} enemies · enemy level ${B.L} · ${z.smart?'organised enemy in rows':'a swarm, boss at the back'}</p>
     ${rowsHTML(B.E,1)}<div style="height:1px;background:#fff3;margin:6px 0"></div>${rowsHTML(B.H,0)}</section>
     ${S.scout[r.z]?`<div class="note sm">${[...new Set(B.E.map(e=>e.name))].map(n=>{const f=n===z.boss[0]?z.boss:z.foes.find(x=>x[0]===n);return foeLine(z,f,n===z.boss[0])}).join('<br>')}</div>`:`<p class="sm mut" style="margin:8px 0 0">Scout this region from the tavern to learn how each enemy fights.</p>`}
     <h3 style="margin:16px 0 4px;font-size:19px">Formation</h3>${formUI(p)}
@@ -785,12 +795,15 @@ function choose(u){return new Promise(res=>{B.waiting=true;B.res=res;UI.sel=null
 function resolveChoice(c){if(!B||!B.res)return;const r=B.res;B.res=null;B.waiting=false;UI.sel=null;r(c)}
 
 async function battle(p){
-  const r=p.run,z=Z[r.z],L=stL(z,r.stage),boss=isBoss(z,r.stage);
+  const r=p.run,z=Z[r.z],L=stL(z,r.stage)+DIFF[r.diff??1].lv,boss=isBoss(z,r.stage);
   const H=p.mem.map(hero).filter(Boolean).map(h=>mkHU(h,p));
-  const E=[];if(boss)E.push(mkEU(z.boss,L,1,p.mem.length));
-  const n=boss?(p.mem.length>=4?2:p.mem.length>=2?1:0):clamp(p.mem.length-1+RI(0,1),1,4);
-  const pl=plan(r.z)[(r.stage-1)%plan(r.z).length];for(let i=0;i<n;i++)E.push(mkEU(z.foes[pl[i%4]],L,0));
-  for(let i=0;i<E.length;i++){const e=E[i];e.row=eRow(z,i===0&&boss?z.boss:z.foes[pl[(i-(boss?1:0))%4]],e.boss)}
+  const DF=DIFF[r.diff??1],E=[];
+  if(boss){const b=mkEU(z.boss,L,1,p.mem.length);b.s.hp=Math.round(b.s.hp*DF.bh);b.max=b.hp=b.s.hp;b.row='B';E.push(b)}
+  const pl=plan(r.z)[(r.stage-1)%plan(r.z).length];
+  let tot=boss?Math.round(DF.cnt*.35):Math.max(1,Math.round(DF.cnt*R(.85,1.15)));if(DF.cnt===1&&!boss)tot=1;
+  const cards=Math.min(boss?3:4,tot);
+  for(let i=0;i<cards;i++){const c=Math.floor(tot/cards)+(i<tot%cards?1:0),f=z.foes[pl[i%4]],e=mkEU(f,L,0);e.row=eRow(z,f,0);
+    if(c>1){e.s.hp=Math.round(e.s.hp*c**.47);e.max=e.hp=e.s.hp}e.cnt0=c;e.alive=c;E.push(e)}
   if(z.df)for(const e of E){e.s.atk=Math.round(e.s.atk*z.df);e.s.sat=e.s.atk;e.s.hp=Math.round(e.s.hp*z.df);e.max=e.s.hp;e.hp=e.max}
   B={p,z,L,boss,H,E,log:[boss?`The boss <b class="e">${esc(z.boss[0])}</b> blocks the way!`:'Enemies ahead!'],round:0,auto:false,falls:[],heals:[],st:Object.fromEntries(H.map(u=>[u.id,{dmg:0,took:0,heal:0,pot:0,mv:{}}]))};
   const mode=await new Promise(res=>{UI.preRes=res;drawPre()});
@@ -806,7 +819,7 @@ async function battle(p){
   B.cur=null;drawB();await sleep(B.auto&&!UI.delay?0:700);
   const won=live(H).length>0&&!live(E).length;
   for(const u of H){r.hp[u.id]=u.hp;r.sta[u.id]=u.sta;r.ene[u.id]=u.ene;if(u.hp<=0&&u.main)r.down[u.id]=1}
-  const res={won,falls:B.falls.filter(id=>!hero(id)?.main),downs:B.falls.filter(id=>hero(id)?.main),heals:B.heals,foes:E.length,L,boss,st:B.st,auto:B.auto,names:Object.fromEntries(H.map(u=>[u.id,u.name])),ai:B.aiUsed};
+  const res={kills:B.kills||0,won,falls:B.falls.filter(id=>!hero(id)?.main),downs:B.falls.filter(id=>hero(id)?.main),heals:B.heals,foes:E.length,L,boss,st:B.st,auto:B.auto,names:Object.fromEntries(H.map(u=>[u.id,u.name])),ai:B.aiUsed};
   B=null;return res}
 
 function pickBlessing(p){return new Promise(res=>{const o=[];while(o.length<3){const i=RI(0,BL.length-1);if(!o.includes(i))o.push(i)}
@@ -814,14 +827,14 @@ function pickBlessing(p){return new Promise(res=>{const o=[];while(o.length<3){c
   modal(`<h3>Choose a blessing</h3><p class="sm mut">${esc(p.name)} cleared stage ${p.run.stage-1}. Small and lasting for the rest of this expedition — nothing is refilled.</p><div class="list">${o.map(i=>`<button class="it" style="--rc:var(--gold)" data-a="bless" data-i="${i}"><div><b style="color:var(--gold)">${BL[i][0]}</b><span class="sm">${BL[i][1]}</span></div></button>`).join('')}</div>`)})}
 
 /* ================= DAY ================= */
-function startRun(p){const z=p.dest;p.run={z,stage:1,hp:{},sta:{},ene:{},down:{},gold:0,items:[],bl:{},bln:[]};
+function startRun(p){const z=p.dest,df=Z[z].endless?1:(diffOpen(z,p.diff??0)?(p.diff??0):0);p.run={z,diff:df,stage:1,hp:{},sta:{},ene:{},down:{},gold:0,items:[],bl:{},bln:[]};
   for(const id of p.mem){const s=stats(hero(id));p.run.hp[id]=s.hp;p.run.sta[id]=s.sta;p.run.ene[id]=s.ene}
   p.state='field';p.ord='cont';p.dest=-1}
 function returnHome(p,rep,how){const r=p.run;
   if(how!=='lost'){S.gold+=r.gold;S.items.push(...r.items)}
   rep.push(how==='lost'?`<b>${esc(p.name)}</b> was overwhelmed in ${Z[r.z].n}. The loot is lost.`:`<b>${esc(p.name)}</b> ${how==='clear'?'conquered':how==='refuse'?'refused to go on and withdrew from':'returned from'} ${Z[r.z].n} with <b style="color:var(--gold)">${r.gold} g</b> and ${r.items.length} item(s).`);
   if(how==='lost')renown(-25,rep,'Word of the lost expedition spreads');
-  if(how==='clear'){if(!S.cleared[r.z])renown(15*(r.z+1),rep,`First conquest of ${Z[r.z].n}`);const alive=p.mem.filter(id=>!hero(id)?.main).length;if(alive)renown(alive,rep,'Every recruit brought home alive');S.clears[r.z]=(S.clears[r.z]||0)+1;S.cleared[r.z]=1;delete S.plan[r.z];delete S.scout[r.z]}
+  if(how==='clear'){const d=r.diff??1;S.cd=S.cd||{};if(cdOf(r.z)<d){renown(Math.round(15*(r.z+1)*[1,1,1.5,2][d]),rep,`First ${DIFF[d].n} conquest of ${Z[r.z].n}`);S.cd[r.z]=d;if(d<3)rep.push(`<b style="color:var(--gold)">${DIFF[d+1].n} difficulty unlocked for ${Z[r.z].n}.</b>`)}const alive=p.mem.filter(id=>!hero(id)?.main).length;if(alive)renown(alive,rep,'Every recruit brought home alive');S.clears[r.z]=(S.clears[r.z]||0)+1;S.cleared[r.z]=1;delete S.plan[r.z];delete S.scout[r.z]}
   p.state='home';p.run=null;p.ord='cont';p.dest=-1}
 function killHero(id,where,rep){const h=hero(id);if(!h)return;
   for(const s of SLOTS)unequip(h,s);
@@ -847,16 +860,17 @@ async function runStage(p,rep){
   const alive=p.mem.filter(id=>!r.down[id]);
   for(const [a,b] of res.heals){setBond(a,b,bond(a,b)+2);loyAdd(hero(b),.5)}
   if(!res.won){returnHome(p,rep,'lost');return}
-  const gold=Math.round((14+7*res.L)*res.foes*(res.boss?2:1)*(1+(r.bl.gold||0))),xp=Math.round((24+14*res.L)*(res.boss?2.5:1));
-  r.gold+=gold;const lv=[],rn=2+r.z+(res.boss?10*(r.z+1):0);renown(rn,lv);
+  const DF=DIFF[r.diff??1],gold=Math.round((14+7*res.L)*Math.max(1,res.kills)*(res.boss?2:1)*(1+(r.bl.gold||0))),xp=Math.round((24+14*res.L)*DF.rm*(res.boss?2.5:1));
+  r.gold+=gold;const lv=[],rn=Math.max(1,Math.round((2+r.z+(res.boss?10*(r.z+1):0))*DF.rn));renown(rn,lv);
   for(const id of alive){addXP(hero(id),xp,lv);loyAdd(hero(id),hero(id).tmp==='proud'?1:2)}
   for(let i=0;i<p.mem.length;i++)for(let j=i+1;j<p.mem.length;j++){const a=p.mem[i],b=p.mem[j],v=bond(a,b);setBond(a,b,v+(v>=-10?3:-2))}
   const cls=p.mem.map(id=>hero(id).cls),luck=r.z*.3;let found=[];
   if(res.boss){found=[drop(res.L,luck+.8,cls),drop(res.L,luck+.8,cls),drop(res.L,luck+1.4,cls)];r.gold+=120*(r.z+1)}
   else if(Math.random()<.5)found.push(drop(res.L,luck,cls));
+  let rare='';if(Math.random()<DF.rr){const it=drop(res.L,luck+1.6,cls);found.push(it);rare=` <b style="color:${RAR[it.rar].c}">Rare find!</b>`}
   r.items.push(...found);
   let potTxt='';if(Math.random()<.35&&bagN(p)<10){const k=pick(Object.keys(PO));p.bag[k]=(p.bag[k]||0)+1;potTxt=`, found a ${PO[k].n}`}
-  rep.push(`<b>${esc(p.name)}</b> won ${where}: +${gold} g, +${rn} renown, +${xp} XP each${found.length?', loot: '+found.map(i=>`<span style="color:${RAR[i.rar].c}">${esc(i.name)}</span>`).join(', '):''}${potTxt}.`);
+  rep.push(`<b>${esc(p.name)}</b> won ${where} (${DF.n}, ${res.kills} defeated)${rare}: +${gold} g, +${rn} renown, +${xp} XP each${found.length?', loot: '+found.map(i=>`<span style="color:${RAR[i.rar].c}">${esc(i.name)}</span>`).join(', '):''}${potTxt}.`);
   rep.push(...lv);
   if(z.endless){S.deep=Math.max(S.deep||0,r.stage);if(res.boss)rep.push(`Warden's hoard: +${120*(r.z+1)} g.`)}
   if(!z.endless&&r.stage>=z.st){rep.push(`Treasure chest: +${120*(r.z+1)} g.`);returnHome(p,rep,'clear');return}
@@ -867,7 +881,7 @@ async function endDay(){
   try{
   for(const p of [...S.parties]){
     if(!S.parties.includes(p))continue;
-    if(p.state==='home'){if(p.dest>=0&&p.mem.length){startRun(p);rep.push(`<b>${esc(p.name)}</b> set out for ${Z[p.run.z].n}.`);await runStage(p,rep)}continue}
+    if(p.state==='home'){if(p.dest>=0&&p.mem.length){startRun(p);rep.push(`<b>${esc(p.name)}</b> set out for ${Z[p.run.z].n} (${DIFF[p.run.diff].n}).`);await runStage(p,rep)}continue}
     const ob=objections(p);
     if(p.ord==='ret'||p.ord==='camp'){for(const o of ob)if(loyAdd(o.h,2))rep.push(`${esc(o.h.name)} appreciates that you listened (+2% loyalty).`);
       if(p.ord==='ret')returnHome(p,rep,'retreat');else{const r=p.run;for(const id of p.mem){const h=hero(id);if(!h||r.down[id])continue;const s=stats(h,{bl:r.bl});r.hp[id]=Math.min(s.hp,Math.round(r.hp[id]+s.hp*CR[grade(h,'hp')]));r.sta[id]=Math.min(s.sta,Math.round(r.sta[id]+s.sta*CR[grade(h,'sta')]));r.ene[id]=Math.min(s.ene,Math.round(r.ene[id]+s.ene*CR[grade(h,'ene')]))}
@@ -899,8 +913,9 @@ async function endDay(){
   ${news.length?`<h4>At the tavern</h4>${news.map(x=>`<p>${x}</p>`).join('')}`:''}<h4>Night at the tavern</h4><p>${home.length} hero(es) stayed and paid <b style="color:var(--gold)">${cost} g</b> in lodging.${jobs?` Odd jobs earned <b style="color:var(--gold)">${jobs} g</b>.`:''}${unpaid.length?` <b style="color:var(--red)">Couldn't pay for ${unpaid.map(h=>esc(h.name)).join(', ')}</b> — loyalty −5%.`:''}</p>${train.map(x=>`<p>${x}</p>`).join('')}
   <p class="sm mut">Renown: ${rankTxt()}</p><div class="row"><button class="btn" data-a="close">Day ${S.day} begins</button></div></div>`)}
 
-const VER='0.7.0';
+const VER='0.8.0';
 const PATCHES=[
+{v:'0.8.0',d:'19 Dec 2026',n:['Every region now has four difficulties: Easy (1 enemy per stage), Medium (about 5), Hard (about 20, +1 enemy level) and Extreme (about 50, +2 levels). Clear one to unlock the next. Regions you had already cleared start with Hard unlocked.','Large groups fight as packs (for example Goblin ×12). Each chunk of damage takes one out, packs hit harder while they are big, and every member counts toward your requests and bestiary.','Harder difficulties give more XP, gold and renown, bigger boss escorts, and a chance of rare gear: 5% on Medium, 10% on Hard, 15% on Extreme.','Town requests now come in Easy (hunt 10), Medium (hunt 50) and Hard (hunt 100, or 25 each of three creatures, with a gear reward). Harder requests stay on the board longer.']},
 {v:'0.7.0',d:'19 Dec 2026',n:['First installable version — add it to your home screen or desktop and play without Claude.','Row penalties: Berserkers and Rogues take no penalty in the middle row; Rogues lose 25% from the back, Berserkers 40%. Berserkers now start in the middle row.','Save codes: copy your save as a backup or to move between devices (Company tab).','How to play guide (the ? button at the top).','Gear: every slot shows what fits, plus Auto-equip for a hero or a whole party.','Smarter Auto: tanks taunt when assassins appear, supports guard and heal earlier. The pre-battle screen explains what Auto will do; the day report shows what each hero did.','New regions: Sunscar Desert (Lv 27), Stormspire Ruins (Lv 32), The Hollow Throne (Lv 37), and The Endless Abyss (unlocks after Ember Peak).','Recruits now have backstories, and siblings, old friends and rivals of your heroes may turn up at the tavern.']}];
 function openPatches(){modal(`<h3>Patch notes</h3>${PATCHES.map(p=>`<h4>Version ${p.v} · ${p.d}</h4><ul class="sm" style="margin:0;padding-left:18px">${p.n.map(x=>`<li>${x}</li>`).join('')}</ul>`).join('')}<div class="row"><button class="btn" data-a="close">Close</button></div>`)}
 const GUIDE=[
@@ -922,7 +937,7 @@ const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o))));
 const dec=t=>JSON.parse(decodeURIComponent(escape(atob(t.trim()))));
 /* ================= EVENTS ================= */
 function keep(fn){const n=$('#cn')?.value,c=$('#cl')?.value;fn();if($('#cn')){$('#cn').value=n||'';$('#cl').value=c||''}}
-document.addEventListener('change',e=>{const el=e.target;if(el.dataset.a==='dest'){const p=S.parties.find(x=>x.id===el.dataset.p);p.dest=+el.value;render()}if(el.dataset.a==='task'){const h=hero(el.dataset.id);h.task=el.value;h.sp=0;render()}});
+document.addEventListener('change',e=>{const el=e.target;if(el.dataset.a==='dest'){const p=S.parties.find(x=>x.id===el.dataset.p);p.dest=+el.value;if(p.dest>=0){let d=p.diff??0;while(d>0&&!diffOpen(p.dest,d))d--;p.diff=d}render()}if(el.dataset.a==='task'){const h=hero(el.dataset.id);h.task=el.value;h.sp=0;render()}});
 document.addEventListener('click',e=>{
   if(e.target.id==='modal'){if(UI.modalWait)return;return close()}
   const el=e.target.closest('[data-a]');if(!el||el.disabled)return;const d=el.dataset,a=d.a;
@@ -970,9 +985,9 @@ document.addEventListener('click',e=>{
     case'bag':{const p=S.parties.find(x=>x.id===d.p),v=+d.v;if(v>0&&(S.pot[d.k]||0)>0&&bagN(p)<10){S.pot[d.k]--;p.bag[d.k]=(p.bag[d.k]||0)+1}else if(v<0&&p.bag[d.k]>0){p.bag[d.k]--;S.pot[d.k]=(S.pot[d.k]||0)+1}render();openPack(p.id);break}
     case'ord':{const p=S.parties.find(x=>x.id===d.p);p.ord=d.v;render();break}
     case'endday':{const idle=S.parties.filter(p=>p.state==='home'&&p.dest>=0&&!p.mem.length);endDay();break}
-    case'qacc':{if(S.reqs.length>=3){toast('You can hold 3 requests at a time');break}const q=S.board.find(x=>x.id===d.id);if(!q)break;S.board=S.board.filter(x=>x!==q);if(q.t==='hunt')q.base=S.kills[q.foe]||0;if(q.t==='clear')q.base=S.clears[q.z]||0;S.reqs.push(q);render();toast('Request accepted');break}
+    case'qacc':{if(S.reqs.length>=3){toast('You can hold 3 requests at a time');break}const q=S.board.find(x=>x.id===d.id);if(!q)break;S.board=S.board.filter(x=>x!==q);if(q.t==='hunt'){if(q.multi)q.bases=Object.fromEntries(q.multi.map(([f])=>[f,S.kills[f]||0]));else q.base=S.kills[q.foe]||0}if(q.t==='clear')q.base=S.clears[q.z]||0;S.reqs.push(q);render();toast('Request accepted');break}
     case'qdrop':S.reqs=S.reqs.filter(x=>x.id!==d.id);render();break;
-    case'qdone':{const q=S.reqs.find(x=>x.id===d.id);if(!q||!reqState(q).done)break;if(q.t==='deliver')S.pot[q.pk]-=q.n;if(q.t==='fund')S.gold-=q.cost;S.gold+=q.g;const rp=[];renown(q.rn,rp);S.reqDone++;S.reqs=S.reqs.filter(x=>x!==q);render();toast(`Request complete: ${q.g?'+'+q.g+' g, ':''}+${q.rn} renown`);if(rp.length)setTimeout(()=>toast(rp[rp.length-1].replace(/<[^>]+>/g,'')),2900);break}
+    case'qdone':{const q=S.reqs.find(x=>x.id===d.id);if(!q||!reqState(q).done)break;if(q.t==='deliver')S.pot[q.pk]-=q.n;if(q.t==='fund')S.gold-=q.cost;S.gold+=q.g;let gi='';if(q.gear){const it=drop(Z[q.z].lvl+2,1.2,S.heroes.map(h=>h.cls));S.items.push(it);gi=` and ${it.name}`}const rp=[];renown(q.rn,rp);S.reqDone++;S.reqs=S.reqs.filter(x=>x!==q);render();toast(`Request complete: ${q.g?'+'+q.g+' g, ':''}+${q.rn} renown${gi}`);if(rp.length)setTimeout(()=>toast(rp[rp.length-1].replace(/<[^>]+>/g,'')),2900);break}
     case'lhire':{const l=LEGK[d.k],st=S.leg[l.k];if(!favState(st.fav).done)break;if(S.heroes.length>=25){toast('Your company is full (25)');break}const lv=legLevel(),cost=Math.round((60+50*lv)*1.5);if(S.gold<cost){toast('Not enough gold');break}
       S.gold-=cost;const h=newHero({name:l.name,cls:l.cls,g:l.g,lvl:lv,tr:l.tr,tmp:l.tmp});h.legend=l.k;h.loy=Math.max(h.loy,60);S.heroes.push(h);st.hired=1;S.pet=S.pet.filter(p=>p.k!==l.k);render();toast(`${l.name} joins ${S.clan}!`);break}
     case'frow':{const p=S.parties.find(x=>x.id===d.p);p.form=p.form||{};const cur=rowOf(p,d.id);p.form[d.id]={F:'M',M:'B',B:'F'}[cur];if(B&&UI.preRes)drawPre();else{const op=[...document.querySelectorAll('details')].map(x=>x.open);render();document.querySelectorAll('details').forEach((x,i)=>{if(op[i])x.open=true})}save();break}
@@ -987,6 +1002,7 @@ document.addEventListener('click',e=>{
     case'rpeek':modal(heroSheet(S.relv[+d.i].h).replace(/data-a="(mvt|slot|respec|dismiss|pt|autopts|aeq)"/g,'disabled data-x="$1"'));break;
     case'rhire':{const v=S.relv[+d.i],h=v.h,c=price(h);if(S.heroes.length>=25){toast('Your company is full (25)');break}if(S.gold<c){toast('Not enough gold');break}
       S.gold-=c;h.joined=S.day;h.rel={of:v.of,k:v.k};S.heroes.push(h);setBond(h.id,v.of,RELT[v.k].b);loyAdd(h,RELT[v.k].l);S.relv.splice(+d.i,1);render();toast(`${h.name} joins ${S.clan}!`);break}
+    case'diff':{const p=S.parties.find(x=>x.id===d.p);p.diff=+d.v;render();break}
     case'bstart':UI.preRes&&UI.preRes(d.m);break;
     case'bless':UI.modalWait&&UI.modalWait(+d.i);break;
     case'bauto':if(!B)break;B.auto=!B.auto;UI.auto=B.auto;if(B.auto&&B.waiting)resolveChoice({auto:true});else drawB();break;
@@ -1004,6 +1020,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!UI.modalWait)close()});
 
 function start(dd){let s=dd&&dd.S;if(!s){try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}}
   S=s&&s.v===5?s:fresh();if(S.me&&!S.tav.length)refreshTavern();if(S.me&&!S.board.length)S.board=[mkReq()];
+  if(S.me&&!S.cd){S.cd={};for(const k in S.cleared)if(S.cleared[k])S.cd[k]=1}
   try{const lv=localStorage.getItem('bnb_ver');if(lv!==VER){localStorage.setItem('bnb_ver',VER);if(lv&&S.me)setTimeout(openPatches,300)}}catch(e){}render()}
 window.claude?.hot?.snapshot?.(()=>({S}));
 try{if('serviceWorker'in navigator&&(location.hostname.endsWith('github.io')||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js')}catch(e){}
