@@ -39,7 +39,7 @@ header h1{font-size:19px;color:var(--gold)}header .clan{font-size:13px;color:var
 .pill.g{color:var(--gold)}
 main{max-width:900px;margin:auto;padding:16px 16px 120px}
 main h2{font-size:22px;margin:22px 0 10px}
-nav{position:fixed;bottom:0;left:0;right:0;z-index:6;background:#1b1624;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom)}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:6;background:#1b1624;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom)}
 nav[hidden]{display:none}
 nav button{background:none;border:0;padding:8px 0 10px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--mut);min-height:56px}
 nav button.on{color:var(--gold)}nav svg{width:22px;height:22px}
@@ -50,6 +50,7 @@ nav button.on{color:var(--gold)}nav svg{width:22px;height:22px}
 <button data-a="tab" data-t="exp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/></svg>Expeditions</button>
 <button data-a="tab" data-t="co"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/></svg>Company</button>
 <button data-a="tab" data-t="tav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 7h10v13H5zM15 10h2a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-2M5 7c0-2 2-3 5-3s5 1 5 3"/></svg>Tavern</button>
+<button data-a="tab" data-t="est"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11l9-7 9 7v10H3zM9 21v-6h6v6"/></svg>Estate</button>
 <button data-a="tab" data-t="arm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h16l-1 13H5zM9 8V6a3 3 0 0 1 6 0v2"/></svg>Armory</button>
 </nav>
 
@@ -340,7 +341,7 @@ const WHO=['the miller','a farmer\'s widow','the blacksmith','the harbourmaster'
 /* ================= STATE ================= */
 let S,B=null;
 const UI={tab:'exp',bf:'all',delay:350,auto:false,cf:null,cr:{cls:'warrior',g:'M',bd:'a'},busy:false,sel:null};
-const fresh=()=>({v:5,tcp:0,tmax:0,disp:[],dact:[],titles:{},cd:{},relv:[],deep:0,plan:{},scout:{},kills:{},renown:0,board:[],reqs:[],reqDone:0,clears:{},pet:[],leg:{},day:1,gold:500,heroes:[],items:[],pot:{hp:3,sta:1,ene:1},parties:[],nid:1,me:null,clan:'',cleared:{},bonds:{},tav:[],hired:0,fallen:[]});
+const fresh=()=>({v:5,est:null,pairs:{},pb:{},tcp:0,tmax:0,disp:[],dact:[],titles:{},cd:{},relv:[],deep:0,plan:{},scout:{},kills:{},renown:0,board:[],reqs:[],reqDone:0,clears:{},pet:[],leg:{},day:1,gold:500,heroes:[],items:[],pot:{hp:3,sta:1,ene:1},parties:[],nid:1,me:null,clan:'',cleared:{},bonds:{},tav:[],hired:0,fallen:[]});
 const hero=id=>S.heroes.find(h=>h.id===id);
 const item=id=>id&&S.items.find(i=>i.id===id);
 const need=l=>100+60*(l-1);
@@ -443,7 +444,7 @@ function autoSpend(h,n){const fav=favStats(h.cls),w={};for(const k of fav)w[k]=G
     if(h.ac%2===0&&c>0){const b=barStat(h.cls);h.pts[b]=(h.pts[b]||0)+1;c--}
     if(!fav.includes('hp')&&c>0){h.pts.hp=(h.pts.hp||0)+1;c--}
     for(let i=0;i<c;i++){let best=fav[0],bv=1e9;for(const k of fav){const v=((h.pts[k]||0)+1)/w[k];if(v<bv){bv=v;best=k}}h.pts[best]=(h.pts[best]||0)+1}}}
-function newHero(o){const h={id:'h'+(S.nid++),name:o.name,cls:o.cls,g:o.g,bd:o.bd||bestBuild(o.cls,o.g),lvl:o.lvl||1,xp:0,pts:{},free:0,gear:{},tr:o.tr||[],tmp:o.tmp||null,loy:o.tmp?TM[o.tmp].loy:100,mv:defMoves(o.cls),rs:0,main:!!o.main,joined:S.day,hl:o.lvl||1};
+function newHero(o){const h={id:'h'+(S.nid++),name:o.name,cls:o.cls,g:o.g,bd:o.bd||bestBuild(o.cls,o.g),lvl:o.lvl||1,xp:0,pts:{},free:0,gear:{},tr:o.tr||[],tmp:o.tmp||null,loy:o.tmp?TM[o.tmp].loy:100,mv:defMoves(o.cls),rs:0,main:!!o.main,joined:S.day,hl:o.lvl||1,amb:o.main?null:pick(Object.keys(AMB)),merit:0,kd:0};
   if(o.main)h.free=10*h.lvl;else autoSpend(h,10*h.lvl);return h}
 function mkRecruit(lv){const h0=mkRecruit0(lv);h0.bio=`${h0.name} ${pick(ORIG)} and ${pick(MOTV)}.`;return h0}
 function mkRecruit0(lv){const g=Math.random()<.5?'M':'F',used=new Set(S.heroes.map(h=>h.name).concat(S.tav.map(r=>r.h.name)));
@@ -470,7 +471,7 @@ function hsh(s){let x=0;for(const c of s)x=(x*31+c.charCodeAt(0))>>>0;return x}
 function bond(a,b){const k=bk(a,b);if(k in S.bonds)return S.bonds[k];const ha=hero(a),hb=hero(b);let v=hsh(k)%46-20;if(ha&&ha.tmp==='easy')v+=8;if(hb&&hb.tmp==='easy')v+=8;if(ha&&ha.main||hb&&hb.main)v=Math.max(v,10);return v}
 const setBond=(a,b,v)=>S.bonds[bk(a,b)]=clamp(Math.round(v),-100,100);
 const bondName=v=>v>=60?'Close friends':v>=25?'Friends':v<=-60?'Rivals':v<=-25?'Friction':'Neutral';
-function bondBonus(id,mates){let t=0;for(const m of mates)if(m!==id)t+=bond(id,m)/100*1.5;return clamp(Math.round(t*10)/10,-3,3)}
+function bondBonus(id,mates){let t=0,x=0;for(const m of mates)if(m!==id){t+=bond(id,m)/100*1.5;const p=pairOf(id,m);if(p)x+={sib:2,ins:2,sw:3}[p.t]||0}return clamp(Math.round(t*10)/10,-3,3)+x}
 
 /* ================= VIEWS ================= */
 function vCreate(){const c=UI.cr,x=CL[c.cls];
@@ -486,7 +487,7 @@ function vCreate(){const c=UI.cr,x=CL[c.cls];
   <div class="row"><button class="btn" data-a="create">Begin the adventure</button></div>`}
 
 function hcard(h){const s=stats(h),p=partyOf(h.id);
-  return `<button class="hc${p?' inp':''}" data-a="hero" data-id="${h.id}">${hav(h,42)}<span class="hn">${esc(h.name)}${h.main?'<i class="you">You</i>':''}${h.legend?'<i class="you" style="background:#b07cff;color:#fff">Legend</i>':''}</span><span class="hs">Lv ${h.lvl} ${CL[h.cls].n} · ${h.g==='F'?'F':'M'}</span><span class="hs">Power ${power(s)}${h.main?'':` · Loyalty ${Math.round(h.loy)}%`}</span><span class="hs" style="color:${injured(h)?'var(--red)':p&&p.state==='field'||h.away?'var(--gold)':'var(--mut)'}">${h.away==='d'?'On a dispatch mission':h.away==='r'?'Travelling to reinforce':injured(h)?'Injured until day '+h.inj:p?(p.state==='field'?'Out: '+Z[p.run.z].n:esc(p.name)+' · at tavern'):'On the bench'}</span>${(h.tt||{}).unb?'<span class="sm" style="color:#c9a6ff">Unbroken</span>':(h.tt||{}).surv?'<span class="sm" style="color:#c9a6ff">Survivor</span>':''}${h.free?`<span class="sm" style="color:var(--gold)">${h.free} points to spend</span>`:''}</button>`}
+  return `<button class="hc${p?' inp':''}" data-a="hero" data-id="${h.id}">${hav(h,42)}<span class="hn">${esc(h.name)}${h.main?'<i class="you">You</i>':''}${h.legend?'<i class="you" style="background:#b07cff;color:#fff">Legend</i>':''}</span><span class="hs">Lv ${h.lvl} ${CL[h.cls].n} · ${h.g==='F'?'F':'M'}${h.main?'':' · '+rankOf(h)}</span><span class="hs">Power ${power(s)}${h.main?'':` · Loyalty ${Math.round(h.loy)}%`}</span><span class="hs" style="color:${injured(h)?'var(--red)':p&&p.state==='field'||h.away?'var(--gold)':'var(--mut)'}">${h.away==='d'?'On a dispatch mission':h.away==='r'?'Travelling to reinforce':injured(h)?'Injured until day '+h.inj:p?(p.state==='field'?'Out: '+Z[p.run.z].n:esc(p.name)+' · at tavern'):'On the bench'}</span>${(h.tt||{}).unb?'<span class="sm" style="color:#c9a6ff">Unbroken</span>':(h.tt||{}).surv?'<span class="sm" style="color:#c9a6ff">Survivor</span>':''}${h.free?`<span class="sm" style="color:var(--gold)">${h.free} points to spend</span>`:''}</button>`}
 function vCompany(){const me=hero(S.me);
   const hs=[...S.heroes].sort((a,b)=>b.main-a.main||b.lvl-a.lvl);
   return `<section class="top" style="--mc:${CL[me.cls].col}">${hav(me,84)}<div style="flex:1"><h3>${esc(me.name)}</h3><p class="mut" style="margin:2px 0 6px">${S.title&&TITLES.find(t=>t.k===S.title)?`<b style="color:var(--gold)">${esc(TITLES.find(t=>t.k===S.title).n)}</b> · `:''}Lv ${me.lvl} ${CL[me.cls].n} · Leader of ${esc(S.clan)}</p><div class="bar xp"><i style="width:${me.xp/need(me.lvl)*100}%"></i></div><div class="row" style="margin-top:10px"><button class="btn" data-a="hero" data-id="${me.id}">${me.free?me.free+' points to spend':'Stats, moves and gear'}</button></div></div></section>
@@ -494,7 +495,7 @@ function vCompany(){const me=hero(S.me);
   <h2>Titles <span class="mut sm">${Object.keys(S.titles||{}).length}/${TITLES.length}</span></h2><div class="list">${TITLES.map(t=>{const e=(S.titles||{})[t.k];return `<div class="it" style="--rc:${e?'var(--gold)':'var(--line)'};${e?'':'opacity:.55'}"><div><b style="color:${e?'var(--gold)':'var(--ink)'}">${esc(t.n)}</b><span class="sm">${esc(t.d)}${e?` · earned on day ${e}`:''}</span></div>${e?`<button class="btn ${S.title===t.k?'':'ghost'} sm" data-a="title" data-k="${t.k}">${S.title===t.k?'Shown':'Show'}</button>`:''}</div>`}).join('')}</div><p class="sm mut">Titles are for showing off — they give no bonuses. Recruits earn their own: Survivor (25 levels after joining) and Unbroken (50).</p>
   <h2>Your company <span class="mut sm">${S.heroes.length}/25 heroes</span></h2><div class="grid">${hs.map(hcard).join('')}</div>
   <h2>Bestiary</h2>${Object.keys(S.kills).length?Z.filter(z=>!z.tower).map(z=>{const list=[...z.foes.map(f=>f[0]),z.boss[0]].filter(n=>S.kills[n]);return list.length?`<div class="card sm" style="margin-top:8px"><b>${z.n}</b><br>${list.map(n=>`${esc(n)}: <b>${S.kills[n]}</b>`).join(' · ')}</div>`:''}).join(''):'<p class="sm mut">Defeat enemies and they are recorded here.</p>'}
-  ${S.fallen.length?`<h2>Remembered</h2><div class="card sm mut">${S.fallen.map(f=>`${esc(f.name)}, Lv ${f.lvl} ${CL[f.cls].n} — fell on day ${f.day} in ${esc(f.where)}`).join('<br>')}</div>`:''}
+  ${S.fallen.length?`<h2>The fallen</h2><div class="card sm">${S.fallen.length} recruit${S.fallen.length>1?'s have':' has'} died under your banner.<div class="row"><button class="btn ghost sm" data-a="mem">Open the memorial</button></div></div>`:''}
   <h2>Backup</h2><div class="card sm">Your progress is saved in this browser on this device only. Copy your save code now and then — it lets you restore your company or move it to another device.<div class="row"><button class="btn ghost sm" data-a="exp">Copy save code</button><button class="btn ghost sm" data-a="imp">Load a save code</button><button class="btn ghost sm" data-a="guide">How to play</button><button class="btn ghost sm" data-a="patch">Patch notes</button></div><p class="sm mut" style="margin:8px 0 0">Version ${VER}</p></div>
   <p style="margin-top:28px"><button class="btn ghost" data-a="reset">${UI.cf==='reset'?'Tap again to erase your save':'Start over'}</button></p>`}
 
@@ -520,6 +521,16 @@ function vTavern(){const rk=rank();
   <div class="shop">${Object.entries(PO).map(([k,p])=>`<div class="it" style="--rc:var(--grn)"><div><b>${p.n}</b><span class="sm">${p.d} · you have ${S.pot[k]||0}</span></div><button class="btn sm" data-a="buy" data-k="${k}">${p.p} g</button></div>`).join('')}</div>
   <h2>Lodging</h2><div class="card sm">Heroes staying at the tavern pay <b>5 g + 1 g per level</b> each night. Tonight's bill: <b style="color:var(--gold)">${nightCost()} g</b> for ${stayers().length} hero(es). Training, odd jobs and scouting are set on the Expeditions tab.</div>`}
 
+function vEstate(){
+  if(!S.est)return `<section class="tav" style="background:radial-gradient(circle at 50% 0,#3a4a2a,#1c2216 60%,#14111b)"><h2>A home of your own</h2><p class="mut" style="margin:0">Right now your heroes sleep at the tavern and pay every night. Buy an estate and they live there instead: you pay one daily expense for the household, and the best rooms go to those who've earned them.</p></section>
+  <div class="card" style="margin-top:12px"><b>${EST[1].n}</b> — ${EST[1].priv} private rooms, ${EST[1].shared} shared beds, barracks bunks for the rest.<br><span class="sm mut">Daily expenses: about 10 g + 2 g per hero at home.</span><div class="row"><button class="btn" data-a="ebuy" ${S.gold<EST[1].cost?'disabled':''}>Buy for ${EST[1].cost} g</button></div></div>`;
+  const e=EST[S.est.lvl],nx=EST[S.est.lvl+1],rm=assignRooms(),hs=S.heroes.filter(h=>!h.main);
+  return `<section class="tav" style="background:radial-gradient(circle at 50% 0,#3a4a2a,#1c2216 60%,#14111b)"><h2>${e.n}</h2><p class="mut" style="margin:0">Home of ${esc(S.clan)}. Daily expenses tonight: <b style="color:var(--gold)">${nightCost()} g</b>.</p></section>
+  ${nx?`<div class="card" style="margin-top:12px">Upgrade to <b>${nx.n}</b>: ${nx.suite} suite${nx.suite===1?'':'s'}, ${nx.priv} private rooms, ${nx.shared} shared beds.<div class="row"><button class="btn sm" data-a="eup" ${S.gold<nx.cost?'disabled':''}>Upgrade · ${nx.cost} g</button></div></div>`:''}
+  <h2>Rooms</h2><p class="sm mut" style="margin-top:-4px">Assigned each night by merit — earned in battle, on missions and through service. Better rooms lift loyalty a little each day. Your own quarters are separate.</p>
+  ${['suite','priv','shared','bunk'].map(t=>{const who=hs.filter(h=>rm[h.id]===t);return who.length||t!=='bunk'&&e[t]?`<div class="card" style="margin-top:8px"><b>${ROOMN[t]}</b> <span class="sm mut">${t==='bunk'?'':`${who.length}/${e[t]}`}${ROOMLOY[t]?` · +${ROOMLOY[t]}% loyalty a day`:''}</span><div class="avs" style="margin-top:6px">${who.map(h=>`<button class="pc" data-a="hero" data-id="${h.id}">${hav(h,26)}${esc(h.name)} <span class="mut">${rankOf(h)} · ${Math.round(h.merit||0)}</span></button>`).join('')||'<span class="sm mut">empty</span>'}</div></div>`:''}).join('')}
+  <h2>Facilities</h2><div class="list">${Object.entries(FAC).map(([k,f])=>`<div class="it" style="--rc:${S.est.fac[k]?'var(--grn)':'var(--line)'}"><div><b>${f.n}</b><span class="sm">${f.d}</span></div>${S.est.fac[k]?'<span class="sm" style="color:var(--grn)">Built</span>':`<button class="btn sm" data-a="efac" data-k="${k}" ${S.gold<f.cost?'disabled':''}>${f.cost} g</button>`}</div>`).join('')}</div>
+  ${(()=>{const ps=Object.entries(S.pairs||{}).filter(([k])=>k.split('|').every(id=>hero(id)));return ps.length?`<h2>Bonds of note</h2><div class="list">${ps.map(([k,v])=>{const[a,b]=k.split('|').map(hero);return `<div class="it" style="--rc:${v.t==='riv'?'var(--red)':v.t==='sw'?'#ffb4c8':'var(--gold)'}"><div><b>${esc(a.name)} & ${esc(b.name)}</b><span class="sm">${PAIR[v.t][0]}${v.t==='men'?` (${esc(hero(v.m)?.name||'')} teaches ${esc(hero(v.st)?.name||'')})`:''} — ${PAIR[v.t][1]}</span></div></div>`}).join('')}</div>`:''})()}`}
 function vArmory(){const f=UI.bf;
   const list=S.items.filter(i=>f==='all'||i.slot===f).sort((a,b)=>(!!a.on)-(!!b.on)||b.rar-a.rar||b.lvl-a.lvl);
   return `<h2 style="margin-top:4px">Potion storage</h2><div class="card sm">${Object.entries(PO).filter(([k])=>S.pot[k]).map(([k,p])=>`${p.n} ×${S.pot[k]}`).join(' · ')||'<span class="mut">Empty — buy potions at the tavern.</span>'}</div>
@@ -533,8 +544,8 @@ const injured=h=>h.inj>S.day;
 const benchFree=()=>S.heroes.filter(h=>!partyOf(h.id)&&!h.away&&!injured(h));
 const leaving=id=>{const p=partyOf(id);return p&&p.state==='home'&&p.dest>=0};
 const stayers=()=>S.heroes.filter(h=>!inField(h.id)&&!leaving(h.id)&&!h.away);
-const taskOf=h=>{const t=h.task||'train';return t.startsWith('scout')?{k:'scout',z:+t.slice(5)}:{k:t}};
-const nightCost=()=>stayers().reduce((a,h)=>a+5+h.lvl,0);
+const taskOf=h=>{let t=h.task||'auto';if(t==='auto')t={glory:'train',coin:'gold',rest:'train',rank:'xp'}[h.amb||'rest'];return t.startsWith('scout')?{k:'scout',z:+t.slice(5)}:{k:t}};
+const nightCost=()=>S.est?Math.round((10*S.est.lvl+2*homeHeroes().length)*(S.est.fac.kit?.7:1)):stayers().reduce((a,h)=>a+5+h.lvl,0);
 const bagN=p=>Object.values(p.bag).reduce((a,b)=>a+b,0);
 const longZ=z=>z.endless||z.tower;
 const bossOf=(z,st)=>z.tower?TGU[Math.min(9,Math.floor(st/10)-1)]:z.boss;
@@ -600,8 +611,8 @@ function vExp(){const free=S.heroes.filter(h=>!partyOf(h.id));
   <h2>Dispatch missions</h2><p class="sm mut" style="margin-top:-4px">Send bench heroes (not in a party) on missions that play out on their own. They're away for a few days and don't pay lodging. Failure can injure them — never kill them.</p>
   ${(S.dact||[]).length?`<div class="list">${S.dact.map(a=>`<div class="it" style="--rc:var(--S)"><div><b>${esc(a.m.n)}</b><span class="sm">${a.ids.map(id=>esc(hero(id)?.name||'?')).join(', ')} · back on day ${a.until} · ${Math.round(a.ch*100)}% success chance</span></div></div>`).join('')}</div>`:''}
   <div class="list">${(S.disp||[]).map(m=>`<div class="it" style="--rc:${['var(--grn)','var(--gold)','var(--red)'][m.ti]}"><div><b>${esc(m.n)}</b> <span class="tagt" style="color:${['var(--grn)','var(--gold)','var(--red)'][m.ti]}">${['Easy','Medium','Hard'][m.ti]}</span><span class="sm">${esc(m.txt)}<br>Up to ${m.sl} hero${m.sl>1?'es':''} · ${m.days} days · ${m.g} g, ${Math.round(m.xp*100)}% of a level${m.gc?`, ${Math.round(m.gc*100)}% gear chance`:''}${m.cls.length?`<br>Suits: ${m.cls.map(c=>CL[c].n).join(', ')}`:''}</span></div><button class="btn sm" data-a="dsend" data-id="${m.id}" ${benchFree().length?'':'disabled'}>Send</button></div>`).join('')||'<p class="sm mut">No missions today.</p>'}</div>
-  <h2>At the tavern</h2><p class="sm mut" style="margin-top:-4px">Heroes not heading out today can train, take an odd job, or scout a region. Everyone here pays lodging (5 g + 1 g per level). Odd jobs and scouting are safe.</p>
-  <div class="list">${stayers().map(h=>injured(h)?`<div class="it" style="--rc:var(--red)"><div style="display:flex;gap:8px;align-items:center">${hav(h,34)}<span><b>${esc(h.name)}</b><span class="sm">Injured — resting until day ${h.inj}</span></span></div></div>`:`<div class="it" style="--rc:${CL[h.cls].col}"><div style="display:flex;gap:8px;align-items:center;flex:1">${hav(h,34)}<div style="flex:1"><b>${esc(h.name)} <span class="mut sm">Lv ${h.lvl}</span></b><select data-a="task" data-id="${h.id}" aria-label="Task for ${esc(h.name)}">${Object.entries(TASKS).map(([k,t])=>`<option value="${k}" ${taskOf(h).k===k?'selected':''}>${k==='gold'?t+` (+${15+4*h.lvl} g)`:t}</option>`).join('')}${Z.map((q,i)=>unlocked(i)&&!S.cleared[i]&&!q.tower?`<option value="scout${i}" ${taskOf(h).k==='scout'&&taskOf(h).z===i?'selected':''}>Scout ${q.n} (${scoutDays(h)} day${scoutDays(h)>1?'s':''})${S.scout[i]?' — already scouted':''}${h.task==='scout'+i&&h.sp?` — day ${h.sp+1}`:''}</option>`:'').join('')}</select></div></div></div>`).join('')||'<p class="mut sm">Everyone is out.</p>'}</div>
+  <h2>At the tavern</h2><p class="sm mut" style="margin-top:-4px">Heroes not heading out today can train, take an odd job, or scout a region. ${S.est?'They live at your estate (one shared daily expense).':'Everyone here pays tavern lodging (5 g + 1 g per level) until you buy an estate.'} Odd jobs and scouting are safe.</p>
+  <div class="list">${stayers().map(h=>injured(h)?`<div class="it" style="--rc:var(--red)"><div style="display:flex;gap:8px;align-items:center">${hav(h,34)}<span><b>${esc(h.name)}</b><span class="sm">Injured — resting until day ${h.inj}</span></span></div></div>`:`<div class="it" style="--rc:${CL[h.cls].col}"><div style="display:flex;gap:8px;align-items:center;flex:1">${hav(h,34)}<div style="flex:1"><b>${esc(h.name)} <span class="mut sm">Lv ${h.lvl}</span></b><select data-a="task" data-id="${h.id}" aria-label="Task for ${esc(h.name)}">${Object.entries(TASKS).map(([k,t])=>`<option value="${k}" ${(h.task||'auto')===k?'selected':''}>${k==='gold'?t+` (+${15+4*h.lvl} g)`:t}</option>`).join('')}${Z.map((q,i)=>unlocked(i)&&!S.cleared[i]&&!q.tower?`<option value="scout${i}" ${taskOf(h).k==='scout'&&taskOf(h).z===i?'selected':''}>Scout ${q.n} (${scoutDays(h)} day${scoutDays(h)>1?'s':''})${S.scout[i]?' — already scouted':''}${h.task==='scout'+i&&h.sp?` — day ${h.sp+1}`:''}</option>`:'').join('')}</select></div></div></div>`).join('')||'<p class="mut sm">Everyone is out.</p>'}</div>
   <div class="card sm" style="margin-top:10px">Lodging bill tonight: <b style="color:var(--gold)">${nightCost()} g</b> for ${homeHeroes().length} hero(es) (heroes setting out today don't pay).</div>
   <div class="endday"><button class="btn" data-a="endday">End day ${S.day}</button></div>`}
 
@@ -610,7 +621,7 @@ function render(){
   $('#clan').textContent=S.clan;$('#gold').textContent=S.gold+' g';$('#day').textContent='Day '+S.day;
   if(UI.busy){$('#nav').hidden=true;return}
   $('#nav').hidden=false;
-  $('#view').innerHTML={exp:vExp,co:vCompany,tav:vTavern,arm:vArmory}[UI.tab]();
+  $('#view').innerHTML={est:vEstate,exp:vExp,co:vCompany,tav:vTavern,arm:vArmory}[UI.tab]();
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===UI.tab));
   save()}
 
@@ -624,7 +635,7 @@ function heroSheet(h,view){
   const c=CL[h.cls],s=stats(h),field=inField(h.id),canPts=h.free>0&&!view;
   const mates=S.heroes.filter(x=>x.id!==h.id).map(x=>({x,v:bond(h.id,x.id)})).filter(o=>Math.abs(o.v)>=25||S.bonds[bk(h.id,o.x.id)]!==undefined).sort((a,b)=>b.v-a.v).slice(0,6);
   return `<div class="mh">${hav(h,64)}<div style="flex:1"><h3>${esc(h.name)}${h.main?' <i class="you">You</i>':''}</h3>${h.legend?`<p class="sm" style="margin:2px 0;color:#c9a6ff">${esc(LEGK[h.legend].title)} · Legendary (+8% all stats)</p>`:''}<p class="mut sm" style="margin:2px 0 6px">Lv ${h.lvl} ${c.n} · ${c.role} · ${h.g==='F'?'Female':'Male'} · Power ${power(s)}</p><div class="bar xp"><i style="width:${h.xp/need(h.lvl)*100}%"></i></div><span class="sm mut">XP ${h.xp}/${need(h.lvl)}</span></div></div>
-  ${h.legend?`<p class="sm mut" style="margin:0 0 8px">${esc(LEGK[h.legend].bio)}</p>`:h.bio?`<p class="sm mut" style="margin:0 0 8px">${esc(h.bio)}</p>`:''}${(h.tt||{}).unb||(h.tt||{}).surv?`<p class="sm" style="margin:0 0 8px;color:#c9a6ff">${(h.tt||{}).unb?'Unbroken':'Survivor'} — ${h.lvl-(h.hl??h.lvl)} levels survived under your banner.</p>`:!h.main?`<p class="sm mut" style="margin:0 0 8px">Joined at level ${h.hl??h.lvl} · ${h.lvl-(h.hl??h.lvl)} levels survived so far.</p>`:''}${h.rel&&hero(h.rel.of)?`<p class="sm" style="margin:0 0 8px;color:var(--gold)">${RELT[h.rel.k].lab(esc(hero(h.rel.of).name),h)}</p>`:''}${h.main?'':`<div class="note"><b>${TM[h.tmp].n}</b> — ${TM[h.tmp].d}<div class="bar lo" style="margin:6px 0 2px"><i style="width:${h.loy}%"></i></div><span class="sm">Loyalty ${Math.round(h.loy)}%${h.loy<25?' — may refuse orders when you are not with them':''}</span><br><span class="sm">Trait: ${h.tr.map(t=>TRN[t]).join(' + ')} (${h.tr.map(t=>'+'+(5/h.tr.length)+'% '+STN[t]).join(', ')})</span></div>`}
+  ${h.legend?`<p class="sm mut" style="margin:0 0 8px">${esc(LEGK[h.legend].bio)}</p>`:h.bio?`<p class="sm mut" style="margin:0 0 8px">${esc(h.bio)}</p>`:''}${!h.main?`<p class="sm" style="margin:0 0 8px">${rankOf(h)} · merit ${Math.round(h.merit||0)}${S.est&&S.rooms&&S.rooms[h.id]?` · ${ROOMN[S.rooms[h.id]]}`:''}${h.amb?` · Ambition: <b>${AMB[h.amb][0]}</b> — ${AMB[h.amb][1]}; when idle they ${AMB[h.amb][2]}.`:''}</p>`:''}${S.heroes.filter(o=>o.id!==h.id&&pairOf(h.id,o.id)).map(o=>{const pp=pairOf(h.id,o.id);return `<p class="sm" style="margin:0 0 6px;color:${pp.t==='riv'?'var(--red)':pp.t==='sw'?'#ffb4c8':'var(--gold)'}">${PAIR[pp.t][0]} with ${esc(o.name)}${pp.t==='men'?(pp.m===h.id?' (teacher)':' (student)'):''}</p>`}).join('')}${(h.tt||{}).unb||(h.tt||{}).surv?`<p class="sm" style="margin:0 0 8px;color:#c9a6ff">${(h.tt||{}).unb?'Unbroken':'Survivor'} — ${h.lvl-(h.hl??h.lvl)} levels survived under your banner.</p>`:!h.main?`<p class="sm mut" style="margin:0 0 8px">Joined at level ${h.hl??h.lvl} · ${h.lvl-(h.hl??h.lvl)} levels survived so far.</p>`:''}${h.rel&&hero(h.rel.of)?`<p class="sm" style="margin:0 0 8px;color:var(--gold)">${RELT[h.rel.k].lab(esc(hero(h.rel.of).name),h)}</p>`:''}${h.main?'':`<div class="note"><b>${TM[h.tmp].n}</b> — ${TM[h.tmp].d}<div class="bar lo" style="margin:6px 0 2px"><i style="width:${h.loy}%"></i></div><span class="sm">Loyalty ${Math.round(h.loy)}%${h.loy<25?' — may refuse orders when you are not with them':''}</span><br><span class="sm">Trait: ${h.tr.map(t=>TRN[t]).join(' + ')} (${h.tr.map(t=>'+'+(5/h.tr.length)+'% '+STN[t]).join(', ')})</span></div>`}
   <p class="sm mut" style="margin:10px 0 6px">${gTxt(h)}</p>
   ${canPts?`<div class="note" style="border:1px solid var(--gold)"><b style="color:var(--gold)">${h.free} points to spend.</b> Tap + on a stat. <button class="btn ghost sm" data-a="autopts" data-id="${h.id}" style="margin-left:6px">Auto-spend</button></div>`:''}
   <div class="stats" style="margin-top:8px">${ST.map(k=>`<div><span class="gr">${grade(h,k)}</span><b>${s[k]}</b><span>${STN[k]} · ${h.pts[k]||0} pts</span>${canPts?`<button data-a="pt" data-id="${h.id}" data-k="${k}" aria-label="Add a point to ${STN[k]}">+</button>`:''}</div>`).join('')}${['crit','cd','ls'].map(k=>`<div><b>${s[k]}%</b><span>${STN[k]}</span></div>`).join('')}</div>
@@ -705,16 +716,25 @@ function mkDisp(){const d=pick(DM),ti=pick([0,0,1,1,2]),sl=RI(1,3),L=Math.max(1,
 function dChance(m,ids){if(!ids.length)return 0;const pw=ids.reduce((a,id)=>a+power(stats(hero(id))),0),fit=m.cls.length&&ids.some(id=>m.cls.includes(hero(id).cls))?.1:0;return clamp(.15+.65*pw/m.pw+fit,.05,.97)}
 function resolveDispatch(rep){S.dact=(S.dact||[]).filter(a=>{if(a.until>S.day)return true;const ok=Math.random()<a.ch,m=a.m,hs=a.ids.map(hero).filter(Boolean);
   for(const h of hs){h.away=null;addXP(h,Math.ceil(need(h.lvl)*(ok?m.xp:m.xp/2)),rep);if(Math.random()<(ok?.05:.3)){h.inj=S.day+RI(2,4);rep.push(`${esc(h.name)} was injured on the ${esc(m.n)} mission and needs rest until day ${h.inj}.`)}}
-  let gear='';if(ok){S.gold+=m.g;S.dispOK=(S.dispOK||0)+1;if(Math.random()<m.gc){const it=drop(m.L,.6+m.ti*.4,hs.map(h=>h.cls));S.items.push(it);gear=` and found <span style="color:${RAR[it.rar].c}">${esc(it.name)}</span>`}}
+  let gear='';if(ok){S.gold+=m.g;S.dispOK=(S.dispOK||0)+1;for(const h of hs)h.merit=(h.merit||0)+3*(m.ti+1);if(Math.random()<m.gc){const it=drop(m.L,.6+m.ti*.4,hs.map(h=>h.cls));S.items.push(it);gear=` and found <span style="color:${RAR[it.rar].c}">${esc(it.name)}</span>`}}
   rep.push(`<b>${esc(m.n)}</b> (${hs.map(h=>esc(h.name)).join(', ')}): ${ok?`<b style="color:var(--grn)">success</b> — +${m.g} g${gear}.`:'<b style="color:var(--red)">failed</b> — they came back with half the experience and no pay.'}`);return false})}
-const scoutDays=h=>h.cls==='rogue'||h.cls==='archer'?1:2;
-const TASKS={train:'Train at the tavern (5% XP)',xp:'Odd job for experience (15% XP)',gold:'Odd job for gold'};
+const EST=[null,{n:'Old Farmhouse',cost:600,suite:0,priv:2,shared:4},{n:'Manor House',cost:1500,suite:1,priv:3,shared:6},{n:'Fortified Manor',cost:3500,suite:2,priv:5,shared:8},{n:'Grand Estate',cost:7000,suite:4,priv:8,shared:10}];
+const FAC={yard:{n:'Training Yard',cost:800,d:'Heroes training at home gain 10% of a level per day instead of 5%.'},inf:{n:'Infirmary',cost:600,d:'Injuries heal twice as fast.'},kit:{n:'Kitchen',cost:500,d:'Daily estate expenses are 30% lower.'},stw:{n:'Scout Tower',cost:700,d:'Scouting takes one day less (at least one).'},hall:{n:'Trophy Hall',cost:400,d:'Shows off your titles and honours the fallen. +1 renown a day.'}};
+const ROOMN={suite:'Grand Suite',priv:'Private Room',shared:'Shared Room',bunk:'Barracks Bunk'};
+const ROOMLOY={suite:1,priv:.5,shared:.2,bunk:0};
+const AMB={glory:['Glory','wants a place in a main party','train hard'],coin:['Coin','wants paying work','take odd jobs for gold'],rest:['Rest','happy to keep things quiet at home','rest and train lightly'],rank:['Rank','wants to climb the company ranks','take odd jobs for experience']};
+const RANKS=[[0,'Recruit'],[20,'Member'],[60,'Veteran'],[150,'Elite'],[300,'Officer']];
+const rankOf=h=>{let n=RANKS[0][1];for(const[v,x]of RANKS)if((h.merit||0)>=v)n=x;return n};
+const PAIR={sib:['Sworn Siblings','+2% to all stats when in the same party'],men:['Mentor and Student','the student gains 25% more XP when they fight together'],riv:['Rivals','+5% crit chance each when in the same party'],ins:['Inseparable','+2% to all stats when in the same party'],sw:['Sweethearts','+3% to all stats when in the same party']};
+const pairOf=(a,b)=>(S.pairs||{})[bk(a,b)];
+const scoutDays=h=>Math.max(1,(h.cls==='rogue'||h.cls==='archer'?1:2)-((S.est&&S.est.fac.stw)?1:0));
+const TASKS={auto:'Their own choice (follows their ambition)',train:'Train (5% XP, 10% with a Training Yard)',xp:'Odd job for experience (15% XP)',gold:'Odd job for gold'};
 const stL=(z,st)=>z.tower?2+Math.floor((st-1)*.56):z.endless?z.lvl+(st-1):z.lvl+Math.floor((st-1)*.6);
 const MUL={atk:1,def:1,sat:1,sdf:1,spd:1};
 function S_(u,k){let v=u.s[k];const add=u.fx.filter(f=>f.k===k).reduce((a,f)=>a+f.v,0);return MUL[k]?Math.max(v*.1,v*(1+add)):v+add*100}
 const nm=u=>`<b class="${u.side?'e':'h'}">${esc(dn(u))}</b>`;
 function mkHU(h,p){const r=p.run,s=stats(h,{bond:bondBonus(h.id,p.mem),bl:r.bl}),w=item(h.gear.weapon);
-  return{side:0,id:h.id,h,name:h.name,cls:h.cls,s,max:s.hp,hp:r.down[h.id]?0:Math.min(r.hp[h.id],s.hp),sta:Math.min(r.sta[h.id],s.sta),ene:Math.min(r.ene[h.id],s.ene),fx:[],shield:0,taunt:0,grit:!!(w&&w.grit),moves:h.mv.map(i=>CL[h.cls].mv[i]),main:h.main,row:rowOf(p,h.id)}}
+  return{side:0,id:h.id,h,name:h.name,cls:h.cls,s,max:s.hp,hp:r.down[h.id]?0:Math.min(r.hp[h.id],s.hp),sta:Math.min(r.sta[h.id],s.sta),ene:Math.min(r.ene[h.id],s.ene),fx:[],shield:0,taunt:0,grit:!!(w&&w.grit),moves:h.mv.map(i=>CL[h.cls].mv[i]),main:h.main,row:rowOf(p,h.id),rcrit:p.mem.some(m=>m!==h.id&&pairOf(h.id,m)?.t==='riv')?5:0}}
 function mkEU(f,L,boss,ps=4){const a=(54+16.5*(L-1))*f[3]*(boss?1.12:1);
   const s={hp:Math.round((540+172*(L-1))*f[2]*(boss?1.2+.25*Math.min(5,ps):1)),atk:Math.round(a),sat:Math.round(a),def:Math.round((38+10*(L-1))*f[4]),sdf:Math.round((38+10*(L-1))*f[5]),spd:Math.round(f[6]+(L-1)*.7),crit:5,cd:150,ls:0};
   return{side:1,boss,cnt0:1,alive:1,name:f[0],dt:f[1],role:f[8],amb:f[8]==='A',s,max:s.hp,hp:s.hp,bar:60,bmax:100,mv:EM[f[7]],fx:[],shield:0,taunt:0,row:'F'}}
@@ -730,15 +750,15 @@ function damage(a,t,o){
   else if(ty==='S'){A=S_(a,'sat')*(1+(b.sat||0));D=S_(t,'sdf')}
   else{A=(S_(a,'atk')*(1+(b.atk||0))+S_(a,'sat')*(1+(b.sat||0)))/2;D=Math.min(S_(t,'def'),S_(t,'sdf'))}
   let raw=2.2*A*(o.m||1)*A/(A+D)*R(.92,1.08)*(a.side===1&&a.cnt0>1?pm(a.alive):1)*(o.aoe&&(t.side===0||B.z.smart)?ROWM[t.row||'F']:1)*(a.side===0&&MELEE[a.cls]?MPENC[a.cls][a.row||'F']:1);
-  const crit=Math.random()*100<S_(a,'crit')+(o.cr||0);if(crit)raw*=(a.s.cd+(o.cdb||0))/100;
+  const crit=Math.random()*100<S_(a,'crit')+(o.cr||0)+(a.rcrit||0);if(crit)raw*=(a.s.cd+(o.cdb||0))/100;
   raw=Math.max(1,Math.round(raw));let ab=0;
   if(t.shield>0){ab=Math.min(t.shield,raw);t.shield-=ab;raw-=ab}
   t.hp=Math.max(0,t.hp-raw);t.fxt=raw?'-'+raw:'Blocked';t.fxc=crit?'crit':'';t.hit=1;
   const ls=S_(a,'ls')+(o.ls||0);if(ls>0&&raw>0)hpHeal(a,raw*ls/100,1);
   B.log.push(`${nm(a)} ${o.verb||'hits'} ${nm(t)} for <b>${raw}</b> <span class="t${ty}">${TN[ty].toLowerCase()}</span>${crit?' <i class="crit">CRIT</i>':''}${ab?` (${ab} blocked)`:''}${t.hp<=0?` — ${esc(t.name)} ${t.side?'is defeated':t.main?'is downed':'falls'}!`:''}`);
   if(a.side===0&&B.st[a.id])B.st[a.id].dmg+=raw;if(t.side===0&&B.st[t.id])B.st[t.id].took+=raw;
-  if(t.hp<=0&&t.side===0)B.falls.push(t.id);
-  if(t.side===1){const al=t.hp<=0?0:Math.ceil(t.cnt0*t.hp/t.max),k=t.alive-al;if(k>0){S.kills[t.name]=(S.kills[t.name]||0)+k;B.kills=(B.kills||0)+k}t.alive=al}
+  if(t.hp<=0&&t.side===0){B.falls.push(t.id);B.cause=B.cause||{};B.cause[t.id]={by:dn(a),mv:o.mvn||'an attack',row:t.row}}
+  if(t.side===1){const al=t.hp<=0?0:Math.ceil(t.cnt0*t.hp/t.max),k=t.alive-al;if(k>0){S.kills[t.name]=(S.kills[t.name]||0)+k;B.kills=(B.kills||0)+k;if(a.side===0){const hh=hero(a.id);if(hh)hh.kd=(hh.kd||0)+k}}t.alive=al}
   return raw}
 function reach(u){const foes=live(u.side?B.H:B.E);if(u.side||!MELEE[u.cls]||u.cls==='rogue')return foes;for(const r of['F','M','B']){const x=foes.filter(f=>f.row===r);if(x.length)return x}return foes}
 function eTarget(u){const H=live(B.H);if(!H.length)return null;const tt=H.filter(h=>h.taunt>0);if(tt.length)return pick(tt);
@@ -755,7 +775,7 @@ function doMove(u,m,tg){
   B.log.push(`${nm(u)} uses <b class="t${ty}">${m.n}</b>`);
   const rc=u.side?foes:reach(u);
   if(m.hit){const ts=m.hit.aoe?foes:m.hit.low?[foes.reduce((a,b)=>b.hp<a.hp?b:a)]:[tg&&tg.hp>0&&(u.side||rc.includes(tg))?tg:(u.side?eTarget(u):rc[0])];
-    for(const t of ts){damage(u,t,{...m.hit,t:ty,verb:'hits'});if(m.deb&&t.hp>0)addFx(t,m.deb)}}
+    for(const t of ts){damage(u,t,{...m.hit,t:ty,verb:'hits',mvn:m.n});if(m.deb&&t.hp>0)addFx(t,m.deb)}}
   if(m.foe){const ts=m.foe.aoe?foes:[tg&&tg.hp>0?tg:(u.side?eTarget(u):foes[0])];for(const t of ts){addFx(t,m.foe.deb);t.fxt='▼';t.fxc='miss'}}
   if(m.self){if(m.self.fx)addFx(u,m.self.fx);if(m.self.taunt)u.taunt=m.self.taunt;if(m.self.shield)u.shield+=Math.round(m.self.shield*(ty==='S'?S_(u,'sdf'):ty==='P'?S_(u,'def'):Math.max(S_(u,'def'),S_(u,'sdf')))*2);if(m.self.pheal){const n=hpHeal(u,u.max*m.self.pheal);B.log.push(`${nm(u)} recovers ${n} HP`)}}
   if(m.party){for(const a of allies){if(m.party.fx)addFx(a,m.party.fx);if(m.party.shield)a.shield+=Math.round(m.party.shield*S_(u,ty==='S'?'sdf':'def')*2);if(m.party.heal){const n=hpHeal(a,m.party.heal*S_(u,'sdf')*3);if(!u.side&&B.st[u.id])B.st[u.id].heal+=n;if(n&&a!==u&&!u.side)B.heals.push([u.id,a.id])}}if(m.party.heal)B.log.push(`${nm(u)} heals the party`)}
@@ -765,7 +785,7 @@ function basic(u,tg){const foes=live(u.side?B.H:B.E);if(!foes.length)return;
   let t=tg&&tg.hp>0&&tg.side!==u.side?tg:null;if(t&&!u.side&&!reach(u).includes(t))t=null;
   if(!t)t=u.side?eTarget(u):reach(u)[0];
   const ty=u.side?u.dt:u.grit?'G':S_(u,'atk')>=S_(u,'sat')?'P':'S';
-  damage(u,t,{m:1,t:ty,verb:u.side?pick(['strikes','attacks','lunges at']):'attacks'});
+  damage(u,t,{m:1,t:ty,verb:u.side?pick(['strikes','attacks','lunges at']):'attacks',mvn:'a basic attack'});
   if(u.side)u.bar=Math.min(u.bmax,u.bar+10);else{u.sta=Math.min(u.s.sta,u.sta+Math.round(u.s.sta*.1));u.ene=Math.min(u.s.ene,u.ene+Math.round(u.s.ene*.1))}}
 function usePotion(u,key,t){const po=PO[key],p=B.p;p.bag[key]--;if(B.st[u.id]){B.st[u.id].pot++;B.st[u.id].mv[po.n]=(B.st[u.id].mv[po.n]||0)+1}t=t&&t.hp>0&&t.side===0?t:u;
   if(po.f){if(po.f.hp)hpHeal(t,t.max*po.f.hp);if(po.f.sta)t.sta=Math.min(t.s.sta,t.sta+Math.round(t.s.sta*po.f.sta));if(po.f.ene)t.ene=Math.min(t.s.ene,t.ene+Math.round(t.s.ene*po.f.ene))}
@@ -849,7 +869,7 @@ async function battle(p){
   B.cur=null;drawB();await sleep(B.auto&&!UI.delay?0:700);
   const won=live(H).length>0&&!live(E).length;
   for(const u of H){r.hp[u.id]=u.hp;r.sta[u.id]=u.sta;r.ene[u.id]=u.ene;if(u.hp<=0&&u.main)r.down[u.id]=1}
-  const res={kills:B.kills||0,won,falls:B.falls.filter(id=>!hero(id)?.main),downs:B.falls.filter(id=>hero(id)?.main),heals:B.heals,foes:E.length,L,boss,st:B.st,auto:B.auto,names:Object.fromEntries(H.map(u=>[u.id,u.name])),ai:B.aiUsed};
+  const res={cause:B.cause||{},kills:B.kills||0,won,falls:B.falls.filter(id=>!hero(id)?.main),downs:B.falls.filter(id=>hero(id)?.main),heals:B.heals,foes:E.length,L,boss,st:B.st,auto:B.auto,names:Object.fromEntries(H.map(u=>[u.id,u.name])),ai:B.aiUsed};
   B=null;return res}
 
 function pickBlessing(p){return new Promise(res=>{const o=[];while(o.length<3){const i=RI(0,BL.length-1);if(!o.includes(i))o.push(i)}
@@ -866,12 +886,16 @@ function returnHome(p,rep,how){const r=p.run;
   if(how==='lost')renown(-25,rep,'Word of the lost expedition spreads');
   if(how==='clear'){const d=r.diff??1;S.cd=S.cd||{};if(!Z[r.z].tower&&cdOf(r.z)<d){renown(Math.round(15*(r.z+1)*[1,1,1.5,2][d]),rep,`First ${DIFF[d].n} conquest of ${Z[r.z].n}`);S.cd[r.z]=d;if(d<3)rep.push(`<b style="color:var(--gold)">${DIFF[d+1].n} difficulty unlocked for ${Z[r.z].n}.</b>`)}const alive=p.mem.filter(id=>!hero(id)?.main).length;if(alive)renown(alive,rep,'Every recruit brought home alive');S.clears[r.z]=(S.clears[r.z]||0)+1;S.cleared[r.z]=1;delete S.plan[r.z];delete S.scout[r.z]}
   p.state='home';p.run=null;p.ord='cont';p.dest=-1}
-function killHero(id,where,rep){const h=hero(id);if(!h)return;
+const EPI={devoted:['Loyal to the very end.','Never once asked to turn back.','Gave everything for the banner.'],wary:['Trusted slowly, and trusted us in the end.','Kept watch so others could sleep.','Saw the danger coming, and stood anyway.'],proud:['Never knelt. Not once.','Fell facing the enemy.','Wanted to be remembered. We will.'],easy:['Always had a joke ready.','Made every camp feel like home.','Fought for the people beside them.']};
+function killHero(id,where,rep,info){const h=hero(id);if(!h)return;info=info||{};
+  const fr=S.heroes.filter(o=>o.id!==id).map(o=>({o,v:bond(id,o.id)})).sort((a,b)=>b.v-a.v)[0];
   for(const s of SLOTS)unequip(h,s);
   for(const q of S.parties)q.mem=q.mem.filter(x=>x!==id);
-  S.heroes=S.heroes.filter(x=>x!==h);S.fallen.push({name:h.name,lvl:h.lvl,cls:h.cls,day:S.day,where});
+  const pr=S.heroes.find(o=>o.id!==id&&pairOf(id,o.id));
+  S.heroes=S.heroes.filter(x=>x!==h);
+  S.fallen.push({name:h.name,lvl:h.lvl,cls:h.cls,g:h.g,day:S.day,where,zn:info.zn||'',diff:info.diff||'',cause:info.c||null,served:S.day-(h.joined||S.day),gained:h.lvl-(h.hl??h.lvl),kills:h.kd||0,friend:fr&&fr.v>=25?fr.o.name:'',tt:(h.tt||{}).unb?'Unbroken':(h.tt||{}).surv?'Survivor':'',leg:h.legend?LEGK[h.legend].title:'',epi:pick(EPI[h.tmp]||EPI.easy),pair:pr?`${PAIR[pairOf(id,pr.id).t][0]} with ${pr.name}`:''});
   rep.push(`<b style="color:var(--red)">${esc(h.name)} has fallen.</b> They are gone for good.`);renown(-8,rep,'A fallen comrade');
-  for(const o of S.heroes){if(o.main)continue;const v=bond(o.id,id);if(v>=25){const d=loyAdd(o,v>=60?-15:-10);rep.push(`${esc(o.name)} mourns ${esc(h.name)} (loyalty ${d}%).`)}}}
+  for(const o of S.heroes){if(o.main)continue;const v=bond(o.id,id),pp=pairOf(o.id,id);if(pp&&pp.t!=='riv'){const d=loyAdd(o,-25);rep.push(`${esc(o.name)} is devastated by the loss of ${esc(h.name)} (loyalty ${d}%).`)}else if(v>=25){const d=loyAdd(o,v>=60?-15:-10);rep.push(`${esc(o.name)} mourns ${esc(h.name)} (loyalty ${d}%).`)}}}
 function overruleOutcome(p,over,fell,fallenIds,rep){
   for(const o of over){const h=hero(o.id);if(!h)continue;let d=0;const t=h.tmp;
     if(!fell){d=t==='devoted'?0:t==='wary'?3:t==='proud'?-3:(o.c===h.id||bond(h.id,o.c)>=25?2:bond(h.id,o.c)<=-25?-2:0)}
@@ -883,7 +907,7 @@ async function runStage(p,rep){
   const res=await battle(p);
   const where=`${z.n}, ${longZ(z)?'floor':'stage'} ${r.stage}`;
   rep.push(`<span class="sm mut">Battle at ${where}${res.ai?' (Auto played some or all turns)':''}:</span><br>`+Object.entries(res.st).map(([id,x])=>`<span class="sm">${esc(res.names[id])} — dealt ${x.dmg}, took ${x.took}${x.heal?', healed '+x.heal:''}${Object.keys(x.mv).length?' · '+Object.entries(x.mv).map(([k,v])=>`${esc(k)} ×${v}`).join(', '):' · basic attacks only'}</span>`).join('<br>'));
-  for(const id of res.falls)killHero(id,where,rep);
+  for(const id of res.falls)killHero(id,where,rep,{c:res.cause[id],diff:z.tower?'Tower':z.endless?'Abyss':DIFF[r.diff??1].n,zn:z.n});
   if(res.downs.length)rep.push(`${esc(hero(S.me).name)} was downed in ${z.n} and will recover at the tavern.`);
   const fell=res.falls.length>0||res.downs.length>0||!res.won;
   if(p.over&&p.over.length)overruleOutcome(p,p.over,fell,res.falls,rep);p.over=null;
@@ -892,7 +916,8 @@ async function runStage(p,rep){
   if(!res.won){returnHome(p,rep,'lost');return}
   const DF=z.tower?{n:'Tower',rm:1+r.stage/25,rr:.05+r.stage/1000,rn:1+r.stage/50}:DIFF[r.diff??1],gold=Math.round((14+7*res.L)*Math.max(1,res.kills)*(res.boss?2:1)*(1+(r.bl.gold||0))),xp=Math.round((24+14*res.L)*DF.rm*(res.boss?2.5:1));
   r.gold+=gold;const zr=z.tower?Math.floor(r.stage/12):r.z,lv=[],rn=Math.max(1,Math.round((2+zr+(res.boss?10*(zr+1):0))*(z.tower?1:DF.rn)));renown(rn,lv);
-  for(const id of alive){addXP(hero(id),xp,lv);loyAdd(hero(id),hero(id).tmp==='proud'?1:2)}
+  for(const id of alive){const h=hero(id),sm=p.mem.find(m=>m!==id&&pairOf(id,m)?.t==='men'&&pairOf(id,m).st===id);addXP(h,Math.round(xp*(sm?1.25:1)),lv);loyAdd(h,h.tmp==='proud'?1:2);const x=res.st[id]||{};h.merit=(h.merit||0)+(res.boss?5:2)+((x.dmg||0)+(x.heal||0)*1.5)/2000}
+  for(let i=0;i<p.mem.length;i++)for(let j=i+1;j<p.mem.length;j++){const k=bk(p.mem[i],p.mem[j]);S.pb=S.pb||{};S.pb[k]=(S.pb[k]||0)+1}
   for(let i=0;i<p.mem.length;i++)for(let j=i+1;j<p.mem.length;j++){const a=p.mem[i],b=p.mem[j],v=bond(a,b);setBond(a,b,v+(v>=-10?3:-2))}
   const cls=p.mem.map(id=>hero(id).cls),luck=zr*.3;let found=[];
   if(res.boss){found=[drop(res.L,luck+.8,cls),drop(res.L,luck+.8,cls),drop(res.L,luck+1.4,cls)];r.gold+=120*(zr+1)}
@@ -933,11 +958,18 @@ async function endDay(){
     if(t.k==='rest'){}
     else if(t.k==='xp'){S.renown+=1;addXP(h,Math.ceil(need(h.lvl)*.15),train);train.push(`${esc(h.name)} worked an odd job for experience.`)}
     else if(t.k==='gold'){const g=15+4*h.lvl;S.gold+=g;jobs+=g;S.renown+=1}
-    else if(t.k==='scout'&&!S.cleared[t.z]){addXP(h,Math.ceil(need(h.lvl)*.05),train);h.sp=(h.sp||0)+1;if(h.sp>=scoutDays(h)){h.sp=0;h.task='train';if(!S.scout[t.z]){S.scout[t.z]=1;plan(t.z)}train.push(`<b>${esc(h.name)}</b> finished scouting ${Z[t.z].n} — the full report is on the party card when you pick that destination.`)}else train.push(`${esc(h.name)} is still scouting ${Z[t.z].n} (day ${h.sp} of ${scoutDays(h)}).`)}
-    else addXP(h,Math.ceil(need(h.lvl)*.05),train);
-    const c=5+h.lvl;if(S.gold>=c){S.gold-=c;cost+=c}else unpaid.push(h)}
+    else if(t.k==='scout'&&!S.cleared[t.z]){addXP(h,Math.ceil(need(h.lvl)*.05),train);h.sp=(h.sp||0)+1;if(h.sp>=scoutDays(h)){h.sp=0;h.task='auto';if(!S.scout[t.z]){S.scout[t.z]=1;plan(t.z)}train.push(`<b>${esc(h.name)}</b> finished scouting ${Z[t.z].n} — the full report is on the party card when you pick that destination.`)}else train.push(`${esc(h.name)} is still scouting ${Z[t.z].n} (day ${h.sp} of ${scoutDays(h)}).`)}
+    else addXP(h,Math.ceil(need(h.lvl)*(S.est&&S.est.fac.yard?.1:.05)),train);
+    if(!S.est){const c=5+h.lvl;if(S.gold>=c){S.gold-=c;cost+=c}else unpaid.push(h)}}
+  if(S.est){const e=EST[S.est.lvl],c=Math.round((10*S.est.lvl+2*home.length)*(S.est.fac.kit?.7:1));if(S.gold>=c){S.gold-=c;cost=c}else{cost=S.gold;S.gold=0;unpaid=home.filter(h=>!h.main)}
+    if(S.est.fac.hall)S.renown+=1;
+    const rm=assignRooms();for(const h of S.heroes)if(!h.main)loyAdd(h,ROOMLOY[rm[h.id]||'bunk']);
+    for(const h of S.heroes)if(injured(h)&&S.est.fac.inf)h.inj--}
+  for(const h of S.heroes){if(h.main)continue;h.merit=(h.merit||0)+.2;const f=inField(h.id);h.fdays=f?(h.fdays||0)+1:0;h.bdays=!f&&!partyOf(h.id)?(h.bdays||0)+1:0;
+    if(h.amb==='glory'&&h.bdays>10)loyAdd(h,-.5);if(h.amb==='rest'&&h.fdays>6)loyAdd(h,-.3);if(h.amb==='coin'&&taskOf(h).k==='gold'&&!f)loyAdd(h,.3);if(h.amb==='rank'&&rankOf(h)!==h.lrk){if(h.lrk)train.push(`${esc(h.name)} has risen to ${rankOf(h)} in the company.`);h.lrk=rankOf(h)}}
+  pairsAndLife(train);
   for(const h of unpaid){loyAdd(h,-5)}
-  for(const h of S.heroes)if(!h.main){loyAdd(h,h.tmp==='devoted'?1:h.tmp==='wary'?(h.loy<50?.5:2):h.tmp==='proud'?.4:.7)}
+  for(const h of S.heroes)if(!h.main){if(h.lrk==null)h.lrk=rankOf(h);loyAdd(h,h.tmp==='devoted'?1:h.tmp==='wary'?(h.loy<50?.5:2):h.tmp==='proud'?.4:.7)}
   S.day++;S.hired=0;refreshTavern();
   const news=[];petitions(news);
   S.disp=(S.disp||[]).filter(m=>m.exp>S.day);while(S.disp.length<4)S.disp.push(mkDisp());
@@ -949,14 +981,35 @@ async function endDay(){
   S.board=S.board.filter(q=>q.exp>S.day);while(S.board.length<3&&Math.random()<.6)S.board.push(mkReq());if(!S.board.length)S.board.push(mkReq());
   UI.busy=false;UI.tab='exp';render();
   modal(`<div class="rep"><h3>Day ${d} report</h3>${rep.length?rep.map(x=>`<p>${x}</p>`).join(''):'<p class="mut">A quiet day.</p>'}
-  ${news.length?`<h4>At the tavern</h4>${news.map(x=>`<p>${x}</p>`).join('')}`:''}<h4>Night at the tavern</h4><p>${home.length} hero(es) stayed and paid <b style="color:var(--gold)">${cost} g</b> in lodging.${jobs?` Odd jobs earned <b style="color:var(--gold)">${jobs} g</b>.`:''}${unpaid.length?` <b style="color:var(--red)">Couldn't pay for ${unpaid.map(h=>esc(h.name)).join(', ')}</b> — loyalty −5%.`:''}</p>${train.map(x=>`<p>${x}</p>`).join('')}
+  ${news.length?`<h4>At the tavern</h4>${news.map(x=>`<p>${x}</p>`).join('')}`:''}<h4>${S.est?'Night at the estate':'Night at the tavern'}</h4><p>${home.length} hero(es) stayed home. ${S.est?`Estate expenses: <b style="color:var(--gold)">${cost} g</b>.`:`Lodging: <b style="color:var(--gold)">${cost} g</b>.`}${jobs?` Odd jobs earned <b style="color:var(--gold)">${jobs} g</b>.`:''}${unpaid.length?` <b style="color:var(--red)">Couldn't pay for ${unpaid.map(h=>esc(h.name)).join(', ')}</b> — loyalty −5%.`:''}</p>${train.map(x=>`<p>${x}</p>`).join('')}
   <p class="sm mut">Renown: ${rankTxt()}</p><div class="row"><button class="btn" data-a="close">Day ${S.day} begins</button></div></div>`)}
 
-const VER='0.9.0';
+const VER='0.10.0';
 const PATCHES=[
+{v:'0.10.0',d:'19 Dec 2026',n:['The memorial (Company tab): every fallen recruit with who struck the final blow, where, on which difficulty, how long they served, what they achieved and a short epitaph — plus a summary of where you have lost people.','The estate (new Estate tab): buy a home for your company instead of paying the tavern each night. One daily household expense; rooms by merit (Grand Suite, Private, Shared, Bunk) lift loyalty; upgrade the house and build a Training Yard, Infirmary, Kitchen, Scout Tower and Trophy Hall.','Merit and company ranks: Recruit, Member, Veteran, Elite, Officer.','Ambitions: Glory, Coin, Rest or Rank. Bench heroes left to themselves now follow their ambition instead of idling.','Special bonds: sworn siblings, mentor and student, rivals — and the occasional pair who become inseparable. Each gives a small bonus together and hits hard if one falls.','Daily life: small moments at home in the day report — sparring, a round of drinks, a gift, an argument.']},
 {v:'0.9.0',d:'19 Dec 2026',n:['Moves: tapping a move no longer jumps you back to the top, and if that slot type is full it swaps straight in.','Parties: up to 2 parties of up to 5 heroes. Older saves keep extra parties until you disband them.','Bench: heroes not in a party can go on dispatch missions that play out on their own (2–4 days, success chance shown up front). Failure can injure them for a few days — never kill them.','Reinforcements: send a bench hero to a party in the field; they arrive next day and someone you pick walks home safely.','The Tower: a second main campaign of 100 floors with a guardian every 10th floor. Beating a guardian sets a checkpoint. Unlocks after the Whispering Woods.','Titles: a show-off log on the Company tab (no bonuses). Pick one to display beside your name. Recruits earn Survivor (25 levels after joining) and Unbroken (50).']},
 {v:'0.8.0',d:'19 Dec 2026',n:['Every region now has four difficulties: Easy (1 enemy per stage), Medium (about 5), Hard (about 20, +1 enemy level) and Extreme (about 50, +2 levels). Clear one to unlock the next. Regions you had already cleared start with Hard unlocked.','Large groups fight as packs (for example Goblin ×12). Each chunk of damage takes one out, packs hit harder while they are big, and every member counts toward your requests and bestiary.','Harder difficulties give more XP, gold and renown, bigger boss escorts, and a chance of rare gear: 5% on Medium, 10% on Hard, 15% on Extreme.','Town requests now come in Easy (hunt 10), Medium (hunt 50) and Hard (hunt 100, or 25 each of three creatures, with a gear reward). Harder requests stay on the board longer.']},
 {v:'0.7.0',d:'19 Dec 2026',n:['First installable version — add it to your home screen or desktop and play without Claude.','Row penalties: Berserkers and Rogues take no penalty in the middle row; Rogues lose 25% from the back, Berserkers 40%. Berserkers now start in the middle row.','Save codes: copy your save as a backup or to move between devices (Company tab).','How to play guide (the ? button at the top).','Gear: every slot shows what fits, plus Auto-equip for a hero or a whole party.','Smarter Auto: tanks taunt when assassins appear, supports guard and heal earlier. The pre-battle screen explains what Auto will do; the day report shows what each hero did.','New regions: Sunscar Desert (Lv 27), Stormspire Ruins (Lv 32), The Hollow Throne (Lv 37), and The Endless Abyss (unlocks after Ember Peak).','Recruits now have backstories, and siblings, old friends and rivals of your heroes may turn up at the tavern.']}];
+function openMemorial(){const byPlace={};for(const f of S.fallen){const k=(f.zn||f.where.split(',')[0])+(f.diff?' · '+f.diff:'');byPlace[k]=(byPlace[k]||0)+1}
+  modal(`<h3>The memorial</h3><p class="sm mut">Every recruit who fell under your banner.</p>
+  <h4>Where we've lost people</h4><div class="list">${Object.entries(byPlace).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<div class="it" style="--rc:var(--red)"><div><b>${esc(k)}</b></div><span class="d dn">${n} fallen</span></div>`).join('')}</div>
+  <h4>Their stories</h4><div class="list">${[...S.fallen].reverse().map(f=>`<div class="card" style="border-color:#e5554b55">${av(CL[f.cls].w,CL[f.cls].col,40)}<b style="font-family:Cinzel,serif;font-size:17px">${esc(f.name)}</b>${f.leg?` <span class="sm" style="color:#c9a6ff">${esc(f.leg)}</span>`:''}<br><span class="sm mut">Lv ${f.lvl} ${CL[f.cls].n}${f.tt?' · '+f.tt:''} · fell on day ${f.day}</span>
+    <p class="sm" style="margin:6px 0 0">${f.cause?`Struck down by ${esc(f.cause.by)} with ${esc(f.cause.mv)}${f.cause.row?`, fighting in the ${ROWN[f.cause.row].toLowerCase()} row`:''}.`:'Fell in battle.'} ${esc(f.where)}${f.diff?` (${esc(f.diff)})`:''}.</p>
+    ${f.served!=null?`<p class="sm mut" style="margin:4px 0 0">Served ${f.served} day${f.served===1?'':'s'} · ${f.gained} level${f.gained===1?'':'s'} gained with you · ${f.kills} creatures defeated${f.friend?` · closest to ${esc(f.friend)}`:''}${f.pair?` · ${esc(f.pair)}`:''}</p>`:''}
+    ${f.epi?`<p style="margin:6px 0 0;font-style:italic">“${esc(f.epi)}”</p>`:''}</div>`).join('')}</div>
+  <div class="row"><button class="btn" data-a="close">Close</button></div>`)}
+function assignRooms(){const e=EST[S.est.lvl],rs=[...S.heroes].filter(h=>!h.main).sort((a,b)=>(b.merit||0)-(a.merit||0)),out={};let i=0;
+  for(const t of['suite','priv','shared'])for(let n=0;n<e[t];n++,i++)if(rs[i])out[rs[i].id]=t;for(;i<rs.length;i++)out[rs[i].id]='bunk';S.rooms=out;return out}
+const LIFE=[['spar','{a} and {b} sparred until sunrise. Neither will admit who won.',4],['drink','{a} bought {b} a round, and the stories got taller as the night went on.',3],['teach','{a} showed {b} a trick from their old days.',3],['gift','{a} left a small carved charm on {b}\'s pillow.',5],['cook','{a} cooked for everyone. {b} asked for seconds.',2],['argue','{a} and {b} argued over the last bowl of stew.',-4],['prank','{a} hid {b}\'s boots. {b} was not amused.',-2]];
+function pairsAndLife(rep){S.pairs=S.pairs||{};S.pb=S.pb||{};const hs=S.heroes.filter(h=>!h.away);
+  for(let i=0;i<hs.length;i++)for(let j=i+1;j<hs.length;j++){const a=hs[i],b=hs[j],k=bk(a.id,b.id),v=bond(a.id,b.id),n=S.pb[k]||0,cur=S.pairs[k];
+    if(cur){if(cur.t==='ins'&&v>=95&&n>=20&&Math.random()<.03&&!a.main&&!b.main){cur.t='sw';rep.push(`<span style="color:#ffb4c8">Word around the company is that ${esc(a.name)} and ${esc(b.name)} have become sweethearts.</span>`)}continue}
+    if(n>=5&&v<=-40&&Math.random()<.15){S.pairs[k]={t:'riv'};rep.push(`<b>${esc(a.name)} and ${esc(b.name)} are now open rivals</b> — each pushes harder when the other is watching.`)}
+    else if(n>=5&&v>=50&&Math.abs(a.lvl-b.lvl)>=8&&Math.random()<.15){const m=a.lvl>b.lvl?a:b,st=m===a?b:a;S.pairs[k]={t:'men',m:m.id,st:st.id};rep.push(`<b>${esc(m.name)} has taken ${esc(st.name)} under their wing</b> as a student.`)}
+    else if(n>=8&&v>=80&&Math.random()<.1&&!a.main&&!b.main){S.pairs[k]={t:'ins'};rep.push(`People have started to notice that <b>${esc(a.name)} and ${esc(b.name)}</b> are rarely apart these days.`)}
+    else if(n>=10&&v>=70&&Math.random()<.12){S.pairs[k]={t:'sib'};rep.push(`<b>${esc(a.name)} and ${esc(b.name)} swore an oath as siblings-in-arms</b> after everything they've survived together.`)}}
+  const home=S.heroes.filter(h=>!inField(h.id)&&!h.away);const nE=home.length>=2?RI(0,2):0;
+  for(let e=0;e<nE;e++){const a=pick(home);let b=pick(home);if(a===b)continue;const ev=LIFE[RI(0,LIFE.length-1)];if(ev[2]<0&&bond(a.id,b.id)>40&&Math.random()<.7)continue;setBond(a.id,b.id,bond(a.id,b.id)+ev[2]);rep.push(`<span class="mut">${ev[1].replace(/\{a\}/g,esc(a.name)).replace(/\{b\}/g,esc(b.name))}</span>`)}}
 function openPatches(){modal(`<h3>Patch notes</h3>${PATCHES.map(p=>`<h4>Version ${p.v} · ${p.d}</h4><ul class="sm" style="margin:0;padding-left:18px">${p.n.map(x=>`<li>${x}</li>`).join('')}</ul>`).join('')}<div class="row"><button class="btn" data-a="close">Close</button></div>`)}
 const GUIDE=[
 ['The basics','You lead a company of heroes. Each day you give every party orders on the Expeditions tab, then press End day. Battles play out one after another, and a report sums up the day. Your own hero can never die — only be downed. Recruits who fall are gone for good.'],
@@ -971,6 +1024,8 @@ const GUIDE=[
 ['The tavern','Heroes at the tavern train (5% of a level per day), take odd jobs for gold or XP, or scout regions (Rogues and Archers in 1 day, others 2). Everyone staying pays 5 g + 1 g per level a night. Hire one regular recruit per day; relatives and legends who come to you don\'t count.'],
 ['Loyalty and bonds','Recruits have a temperament and a loyalty gauge. They object when things look grim, with reasons for and against. Overruling them costs loyalty (how much depends on temperament). Below 25% they refuse orders unless you lead them in person. Heroes who adventure together grow close (up to +3% stats) or clash (down to −3%).'],
 ['Renown','Victories, conquests, town requests and bringing everyone home alive raise renown. Deaths and lost expeditions lower it. Higher ranks bring better recruits, legendary heroes with their own conditions, and more choice at the tavern.'],
+['The estate','Buy an estate (Estate tab) and your heroes live there instead of paying the tavern each night. Rooms go to those with the most merit, earned in battle, on missions and through service. Upgrade the house and add facilities such as a Training Yard or Infirmary.'],
+['Ambitions and bonds','Every recruit has an ambition — Glory, Coin, Rest or Rank — that decides what they do when left to themselves and what keeps them happy. Over time, special bonds can form: sworn siblings, mentor and student, rivals, and the occasional pair who become inseparable.'],
 ['Saving','Progress is saved on this device. Use Copy save code (Company tab) regularly as a backup, and to move between phone and PC.']];
 function openGuide(){modal(`<h3>How to play</h3>${GUIDE.map(([t,x])=>`<h4>${t}</h4><p class="sm" style="margin:0">${x}</p>`).join('')}<div class="row"><button class="btn" data-a="close">Got it</button></div>`)}
 const TITLES=[...[10,25,50,75,100].map(n=>({k:'tw'+n,n:`Tower: Floor ${n}`,d:`Reach floor ${n} of the Tower`,ok:()=>(S.tmax||0)>=n})),
@@ -1064,6 +1119,10 @@ document.addEventListener('click',e=>{
     case'rfin':UI.rf.in=d.id;openRf();break;
     case'rfout':{const p=S.parties.find(x=>x.id===UI.rf.p),hi=hero(UI.rf.in),c=10+2*hi.lvl;if(S.gold<c){toast('Not enough gold');break}S.gold-=c;hi.away='r';p.reinf={in:hi.id,out:d.id};UI.rf=null;close();render();toast(`${hi.name} sets off — arrives tomorrow`);break}
     case'title':S.title=d.k;render();toast('Title displayed');break;
+    case'ebuy':if(S.gold>=EST[1].cost){S.gold-=EST[1].cost;S.est={lvl:1,fac:{}};render();toast('Welcome home!')}break;
+    case'eup':{const nx=EST[S.est.lvl+1];if(nx&&S.gold>=nx.cost){S.gold-=nx.cost;S.est.lvl++;render();toast(`Upgraded to ${nx.n}`)}break}
+    case'efac':{const f=FAC[d.k];if(S.gold>=f.cost){S.gold-=f.cost;S.est.fac[d.k]=1;render();toast(`${f.n} built`)}break}
+    case'mem':openMemorial();break;
     case'bstart':UI.preRes&&UI.preRes(d.m);break;
     case'bless':UI.modalWait&&UI.modalWait(+d.i);break;
     case'bauto':if(!B)break;B.auto=!B.auto;UI.auto=B.auto;if(B.auto&&B.waiting)resolveChoice({auto:true});else drawB();break;
@@ -1081,7 +1140,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!UI.modalWait)close()});
 
 function start(dd){let s=dd&&dd.S;if(!s){try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}}
   S=s&&s.v===5?s:fresh();if(S.me&&!S.tav.length)refreshTavern();if(S.me&&!S.board.length)S.board=[mkReq()];
-  if(S.me){S.tcp=S.tcp||0;S.titles=S.titles||{};S.disp=S.disp||[];S.dact=S.dact||[];for(const h of S.heroes)if(h.hl==null)h.hl=h.lvl;if(!S.disp.length)S.disp=[mkDisp(),mkDisp(),mkDisp()]}
+  if(S.me){S.tcp=S.tcp||0;S.titles=S.titles||{};S.disp=S.disp||[];S.dact=S.dact||[];for(const h of S.heroes){if(h.hl==null)h.hl=h.lvl;if(!h.main&&!h.amb)h.amb=pick(Object.keys(AMB));if(h.merit==null)h.merit=Math.max(0,(h.lvl-1)*2)}if(!S.disp.length)S.disp=[mkDisp(),mkDisp(),mkDisp()]}
   if(S.me&&!S.cd){S.cd={};for(const k in S.cleared)if(S.cleared[k])S.cd[k]=1}
   try{const lv=localStorage.getItem('bnb_ver');if(lv!==VER){localStorage.setItem('bnb_ver',VER);if(lv&&S.me)setTimeout(openPatches,300)}}catch(e){}render()}
 window.claude?.hot?.snapshot?.(()=>({S}));
