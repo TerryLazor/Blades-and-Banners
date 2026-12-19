@@ -150,7 +150,7 @@ select{font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--
 .grades{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px 6px;font-size:12px;color:var(--mut)}.grades b{color:var(--ink)}
 label{display:block;font-size:14px;color:var(--mut);margin:14px 0 6px}
 input[type=text]{width:100%;font-size:16px;min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--pan);color:var(--ink);padding:0 12px}
-.seg{display:flex;gap:6px}.seg button{flex:1}
+.seg{display:flex;gap:6px}.seg button{flex:1}.seg.bds{flex-wrap:wrap}.seg.bds button{flex:1 1 30%;min-width:96px}
 .rep p{margin:4px 0;font-size:14px}.rep h4{margin:14px 0 4px;color:var(--gold)}
 .pc{display:flex;align-items:center;gap:6px;background:var(--pan2);border:1px solid var(--line);border-radius:10px;padding:4px 10px 4px 4px;font-size:13px;min-height:44px;text-align:left}
 .pc.on{border-color:var(--gold);background:#3a3150}.pick{display:flex;flex-wrap:wrap;gap:6px}
@@ -177,8 +177,11 @@ const sgrade=(cls,k)=>CL[cls].sg[SEC.indexOf(k)];
 const BASE={hp:800,atk:60,def:60,sat:60,sdf:60,spd:20,sta:100,ene:100};
 const PER={hp:100,atk:10,def:10,sat:10,sdf:10,spd:2,sta:10,ene:10};
 const TN={P:'Physical',S:'Special',G:'Grit'};
-const BD={M:{a:['hp','atk'],b:['hp','sat'],c:['atk','sat']},F:{a:['hp','def'],b:['hp','sdf'],c:['def','sdf']}};
-const BDN={M:{a:"Vanguard",b:"Invoker",c:"Striker"},F:{a:"Bulwark",b:"Warden",c:"Guardian"}};
+const BD={M:{a:['hp','atk'],b:['hp','sat'],c:['atk','sat'],d:['atk','spd'],e:['sat','spd']},F:{a:['hp','def'],b:['hp','sdf'],c:['def','sdf'],d:['def','spd'],e:['sdf','spd']}};
+const BDN={M:{a:"Vanguard",b:"Invoker",c:"Striker",d:"Duelist",e:"Tempest"},F:{a:"Bulwark",b:"Warden",c:"Guardian",d:"Sentinel",e:"Mistwalker"}};
+const BDK=['a','b','c','d','e'];
+const AUTOG=1.25,grow=(cls,k)=>AUTOG*PER[k]*(k==='hp'?Math.max(GV[CL[cls].gr[0]],.6):GV[CL[cls].gr[ST.indexOf(k)]]);
+const EK={hp0:1450,hp1:587,a0:68,a1:25.4,d0:50,d1:13,tw:.56};
 const GALW={M:'+10% per Stamina point, +20% crit damage',F:'+10% per Energy point, +10% crit chance'};
 const PAS={warrior:{n:'Unyielding',d:'Once per battle, a hit that would drop it below 20% HP first gives it a shield worth 15% of its max HP.'},
 paladin:{n:'Steadfast',d:'+1% DEF and SP.DEF at the start of each of its turns, up to +7%.'},
@@ -433,7 +436,7 @@ const perPt=(h,k)=>{let v=PER[k]*GV[grade(h,k)];if(k==='sta'&&h.g==='M'||k==='en
 
 function stats(h,o={}){
   const c=CL[h.cls],s={};
-  for(const k of ST)s[k]=BASE[k]*GV[grade(h,k)]+(h.pts[k]||0)*perPt(h,k);
+  for(const k of ST)s[k]=BASE[k]*GV[grade(h,k)]+((h.lvl||1)-1)*grow(h.cls,k)+(h.pts[k]||0)*perPt(h,k);
   if(h.tp)for(const k of ST)if(h.tp[k])s[k]*=1+.002*h.tp[k];
   for(const k of BD[h.g][h.bd||'a'])s[k]*=1.1;
   const tr=h.tr||[];for(const t of tr)s[t]*=1+.05/tr.length;
@@ -472,7 +475,7 @@ function defMoves(cls){const mv=CL[cls].mv;return[0,1,4,5]}
 const CORE=['hp','atk','def','sat','sdf','spd'];
 function favStats(cls){const gv=k=>GV[CL[cls].gr[ST.indexOf(k)]],lv=[...new Set(CORE.map(gv))].sort((a,b)=>b-a);let f=CORE.filter(k=>gv(k)===lv[0]);if(f.length<2&&lv[1]!=null)f=f.concat(CORE.filter(k=>gv(k)===lv[1]));return f}
 function barStat(cls){const g=k=>GV[CL[cls].gr[ST.indexOf(k)]];return g('sta')!==g('ene')?(g('sta')>g('ene')?'sta':'ene'):(isPhys(cls)?'sta':'ene')}
-function bestBuild(cls,g){const v=k=>GV[CL[cls].gr[ST.indexOf(k)]]*(k==='hp'?.9:1),sc=b=>BD[g][b].reduce((a,k)=>a+v(k),0);return ['a','b','c'].reduce((x,y)=>sc(y)>sc(x)?y:x,'a')}
+function bestBuild(cls,g){const v=k=>GV[CL[cls].gr[ST.indexOf(k)]]*(k==='hp'?.9:1),sc=b=>BD[g][b].reduce((a,k)=>a+v(k),0);return BDK.reduce((x,y)=>sc(y)>sc(x)?y:x,'a')}
 function autoSpend(h,n){const fav=favStats(h.cls),w={};for(const k of fav)w[k]=GV[grade(h,k)]*((h.tr||[]).includes(k)?1.3:1);
   while(n>0){const chunk=Math.min(10,n);n-=chunk;let c=chunk;h.ac=(h.ac||0)+1;
     if(h.ac%2===0&&c>0){const b=barStat(h.cls);h.pts[b]=(h.pts[b]||0)+1;c--}
@@ -512,7 +515,7 @@ function classDetail(c){const y=CL[c.cls],t={cls:c.cls,g:c.g,bd:c.bd,pts:{},gear
   return `<div class="card cdet" style="border-color:${y.col}"><div style="display:flex;gap:10px;align-items:center">${av(y.w,y.col,48)}<div><b style="font-family:Cinzel,serif;font-size:18px">${y.n}</b><br><span class="sm mut">${y.role} · ${WT[y.w]} · starts in the ${RN[defRow(c.cls)]} row</span></div></div>
   <p class="sm" style="margin:8px 0">${CUSE[c.cls]}</p>
   <p class="sm" style="margin:0 0 8px">Class passive: <b style="color:var(--gold)">${PAS[c.cls].n}</b> — ${PAS[c.cls].d}</p>
-  <table class="sm" style="width:100%;border-collapse:collapse"><tr class="mut"><td>Stat</td><td>Grade</td><td style="text-align:right">Level 1</td><td style="text-align:right">Per point</td></tr>${ST.map(k=>`<tr style="border-top:1px solid var(--line)"><td>${STN[k]}</td><td><b>${grade(t,k)}</b></td><td style="text-align:right">${s[k]}</td><td style="text-align:right">+${Math.round(perPt(t,k)*10)/10}</td></tr>`).join('')}</table>
+  <table class="sm" style="width:100%;border-collapse:collapse"><tr class="mut"><td>Stat</td><td>Grade</td><td style="text-align:right">Level 1</td><td style="text-align:right">Per level</td><td style="text-align:right">Per point</td></tr>${ST.map(k=>`<tr style="border-top:1px solid var(--line)"><td>${STN[k]}</td><td><b>${grade(t,k)}</b></td><td style="text-align:right">${s[k]}</td><td style="text-align:right">+${Math.round(grow(c.cls,k)*10)/10}</td><td style="text-align:right">+${Math.round(perPt(t,k)*10)/10}</td></tr>`).join('')}</table>
   <p class="sm" style="margin:8px 0 0">Crit chance <b>${s.crit}%</b> (${sgrade(c.cls,'crit')}) · Crit damage <b>${s.cd}%</b> (${sgrade(c.cls,'cd')}) · Life steal <b>${s.ls}%</b> (${sgrade(c.cls,'ls')}) · Support <b>+${s.sup}%</b> (${sgrade(c.cls,'sup')})</p>
   <p class="sm mut" style="margin:6px 0 0">Moves: ${y.x3?`may take 3 ${y.x3==='O'?'offense':'defense'} moves`:'2 offense + 2 defense'}. Level 1 values include your gender and build.</p></div>`}
 function vCreate(){const c=UI.cr,x=CL[c.cls];
@@ -521,10 +524,10 @@ function vCreate(){const c=UI.cr,x=CL[c.cls];
   <label for="cl">Your clan's name</label><input type="text" id="cl" maxlength="24" placeholder="e.g. The Iron Wolves">
   <label>Gender</label><div class="seg"><button class="btn ${c.g==='M'?'':'ghost'}" data-a="g" data-v="M">Male</button><button class="btn ${c.g==='F'?'':'ghost'}" data-a="g" data-v="F">Female</button></div>
   <p class="sm mut" style="margin:6px 0 0">${c.g==='M'?'Male':'Female'}: always ${GALW[c.g]}.</p>
-  <label>Build</label><div class="seg">${['a','b','c'].map(b=>`<button class="btn ${c.bd===b?'':'ghost'}" data-a="bd" data-v="${b}" style="font-size:14px;line-height:1.2;padding:6px 8px">${BDN[c.g][b]}<br><span style="font-weight:500;font-size:12px">+10% ${BD[c.g][b].map(k=>STN[k]).join(' & ')}</span></button>`).join('')}</div>
+  <label>Build</label><div class="seg bds">${BDK.map(b=>`<button class="btn ${c.bd===b?'':'ghost'}" data-a="bd" data-v="${b}" style="font-size:14px;line-height:1.2;padding:6px 8px">${BDN[c.g][b]}<br><span style="font-weight:500;font-size:12px">+10% ${BD[c.g][b].map(k=>STN[k]).join(' & ')}</span></button>`).join('')}</div>
   <p class="sm mut" style="margin:6px 0 0">Best fit for a ${CL[c.cls].n}: ${BDN[c.g][bestBuild(c.cls,c.g)]}. You can change it later in a respec.</p>
   <label>Class <span class="sm mut">— tap one to see the details</span></label><div class="crw"><div class="cls">${CLS.map(k=>{const y=CL[k];return `<button class="cc${c.cls===k?' on':''}" data-a="cls" data-v="${k}">${av(y.w,y.col,40)}<b>${y.n}</b><span class="sm mut">${y.role}</span><div class="grades">${ST.map((s,i)=>`<span>${STN[s].replace('Stamina','STA').replace('Energy','ENE').replace('SP.','S.')} <b>${y.gr[i]}</b></span>`).join('')}</div></button>`}).join('')}</div>${classDetail(c)}</div>
-  <p class="note">Grades show how much each point you spend gives: S = 100%, A = 80%, B = 60%, C = 45%, D = 30%. You get 10 points every level.</p>
+  <p class="note">Grades show how much each point you spend gives: S = 100%, A = 80%, B = 60%, C = 45%, D = 30%. Every stat also grows by itself each level (the "Per level" column), and you get 10 points every level to spend as you like.</p>
   <div class="row"><button class="btn" data-a="create">Begin the adventure</button></div>`}
 
 function hcard(h){const s=stats(h),p=partyOf(h.id);
@@ -554,7 +557,7 @@ function seekUI(){const sk=S.seek,f=UI.sk;
   const opt=(k,list,lab)=>`<select data-a="sk" data-k="${k}" style="min-height:44px;border-radius:10px;background:var(--pan);color:var(--ink);border:1px solid var(--line);padding:0 8px;font-size:15px;flex:1;min-width:130px"${k==='bd'&&!f.g?' disabled':''}><option value="">${lab}</option>${list.map(([v,t])=>`<option value="${v}"${f[k]===v?' selected':''}>${t}</option>`).join('')}</select>`;
   const trs=f.cls?traitPool(f.cls):ST,n=skN(f);
   return `<h2>Seek a recruit</h2><p class="sm mut" style="margin-top:-4px">Post a notice for the kind of recruit you want. Each thing you ask for raises the daily fee and lowers the daily chance; higher renown brings answers faster. The fee is paid each night until someone answers or you take it down.</p>
-  <div class="card"><div class="row" style="flex-wrap:wrap;gap:6px">${opt('cls',CLS.map(c=>[c,CL[c].n]),'Any class')}${opt('g',[['M','Male'],['F','Female']],'Any gender')}${opt('bd',f.g?['a','b','c'].map(b=>[b,BDN[f.g][b]+' ('+BD[f.g][b].map(k=>STN[k]).join(' + ')+')']):[],f.g?'Any build':'Build (pick a gender first)')}${opt('tr',trs.map(t=>[t,TRN[t]+' (+5% '+STN[t]+')']),'Any trait')}</div>
+  <div class="card"><div class="row" style="flex-wrap:wrap;gap:6px">${opt('cls',CLS.map(c=>[c,CL[c].n]),'Any class')}${opt('g',[['M','Male'],['F','Female']],'Any gender')}${opt('bd',f.g?BDK.map(b=>[b,BDN[f.g][b]+' ('+BD[f.g][b].map(k=>STN[k]).join(' + ')+')']):[],f.g?'Any build':'Build (pick a gender first)')}${opt('tr',trs.map(t=>[t,TRN[t]+' (+5% '+STN[t]+')']),'Any trait')}</div>
   <p class="sm" style="margin:8px 0 0">${n?`Looking for <b>${skDesc(f)}</b>: <b style="color:var(--gold)">${skFee(f)} g a day</b>, ${Math.round(skCh(f)*100)}% chance each day (${RK[rank()][1]} company).`:'Choose at least one thing to look for.'}</p>
   <div class="row"><button class="btn sm" data-a="skpost" ${n?'':'disabled'}>Post the notice</button></div></div>`}
 function vTavern(){const rk=rank();
@@ -692,7 +695,7 @@ function heroSheet(h,view){
   <p class="sm mut" style="margin:10px 0 6px">${gTxt(h)}</p><p class="sm" style="margin:0 0 6px">Class passive: <b style="color:var(--gold)">${PAS[h.cls].n}</b> — ${PAS[h.cls].d}</p>
   ${canPts?`<div class="note" style="border:1px solid var(--gold)"><b style="color:var(--gold)">${h.free} points to spend.</b> Tap + on a stat. <button class="btn ghost sm" data-a="autopts" data-id="${h.id}" style="margin-left:6px">Auto-spend</button></div>`:''}
   <div class="stats" style="margin-top:8px">${ST.map(k=>`<div><span class="gr">${grade(h,k)}</span><b>${s[k]}</b><span>${STN[k]} · ${h.pts[k]||0} pts</span>${canPts?`<button data-a="pt" data-id="${h.id}" data-k="${k}" aria-label="Add a point to ${STN[k]}">+</button>`:''}</div>`).join('')}${SEC.map(k=>`<div><span class="gr">${sgrade(h.cls,k)}</span><b>${k==='sup'?'+':''}${s[k]}%</b><span>${STN[k]}</span></div>`).join('')}</div>
-  ${canPts?`<p class="sm mut">Each point: ${ST.map(k=>`${STN[k]} +${Math.round(perPt(h,k)*10)/10}`).join(' · ')}</p>`:''}
+  <p class="sm mut">Grows by itself each level: ${ST.map(k=>`${STN[k]} +${Math.round(grow(h.cls,k)*10)/10}`).join(' · ')}${canPts?`<br>Each point: ${ST.map(k=>`${STN[k]} +${Math.round(perPt(h,k)*10)/10}`).join(' · ')}`:''}</p>
   <h4>Moves <span class="sm mut">(${h.mv.length}/4 equipped · ${c.x3?`may take 3 ${c.x3==='O'?'offense':'defense'}`:'2 offense + 2 defense'})</span></h4>
   <p class="sm mut" style="margin:-4px 0 8px">Tap a move to equip it; if that slot type is full, it swaps out the other one. Plus a free basic attack that deals physical or special damage — whichever of ATK or SP.ATK is higher${h.gear.weapon&&item(h.gear.weapon)?.grit?' (grit with your grit weapon)':''} — and refills 10% of Stamina and Energy.</p>
   <div class="mlist">${c.mv.map((m,i)=>`<button class="ml${h.mv.includes(i)?' on':''}" style="--tc:${TCOL[m.t]}" data-a="mvt" data-id="${h.id}" data-i="${i}" ${field?'disabled':''}><b>${h.mv.includes(i)?'✓ ':''}${m.n}</b> ${typeTag(m.t)}<span class="tagt">${m.k==='O'?'Offense':'Defense'}</span><span class="mut">${costTxt(m,h)}</span><br>${m.d}</button>`).join('')}</div>
@@ -706,7 +709,7 @@ function heroSheet(h,view){
 const openHero=(id,keep)=>{const h=hero(id);if(h)modal(heroSheet(h),keep)};
 function openRespec(id){const h=hero(id),R0=UI.rsp||(UI.rsp={id,bd:h.bd||'a'}),c=25*h.lvl;
   modal(`<h3>Respec ${esc(h.name)}</h3><p class="sm mut">Every point goes back to be spent again (${spent(h)+h.free} in total). You can respec as often as you like; it costs 25 g per level. ${h.main?'':'Future level-ups still place points automatically.'}</p>
-  <h4>Build</h4><div class="seg">${['a','b','c'].map(b=>`<button class="btn ${R0.bd===b?'':'ghost'}" data-a="rsbd" data-v="${b}" style="font-size:14px;line-height:1.2;padding:6px 8px">${BDN[h.g][b]}<br><span style="font-weight:500;font-size:12px">+10% ${BD[h.g][b].map(k=>STN[k]).join(' & ')}</span></button>`).join('')}</div>
+  <h4>Build</h4><div class="seg bds">${BDK.map(b=>`<button class="btn ${R0.bd===b?'':'ghost'}" data-a="rsbd" data-v="${b}" style="font-size:14px;line-height:1.2;padding:6px 8px">${BDN[h.g][b]}<br><span style="font-weight:500;font-size:12px">+10% ${BD[h.g][b].map(k=>STN[k]).join(' & ')}</span></button>`).join('')}</div>
   <div class="row"><button class="btn" data-a="rsok">Reset all points · ${c} g</button><button class="btn ghost" data-a="rsno">Cancel</button></div>`)}
 function openSlot(hid,slot){const h=hero(hid),cur=item(h.gear[slot]),base=power(stats(h));
   const list=S.items.filter(i=>!i.on&&i.slot===slot&&fits(i,h)).map(i=>({i,d:power(stats(h,{over:{[slot]:i.id}}))-base})).sort((a,b)=>b.d-a.d);
@@ -785,15 +788,15 @@ const PAIR={sib:['Sworn Siblings','+2% to all stats when in the same party'],men
 const pairOf=(a,b)=>(S.pairs||{})[bk(a,b)];
 const scoutDays=h=>Math.max(1,(h.cls==='rogue'||h.cls==='archer'?1:2)-((S.est&&S.est.fac.stw)?1:0));
 const TASKS={auto:'Their own choice (follows their ambition)',train:'Train (5% XP, 10% with a Training Yard)',xp:'Odd job for experience (15% XP)',gold:'Odd job for gold'};
-const stL=(z,st)=>z.tower?2+Math.floor((st-1)*.56):z.endless?z.lvl+(st-1):z.lvl+Math.floor((st-1)*.6);
+const stL=(z,st)=>z.tower?2+Math.floor((st-1)*EK.tw):z.endless?z.lvl+(st-1):z.lvl+Math.floor((st-1)*.6);
 const MUL={atk:1,def:1,sat:1,sdf:1,spd:1};
 function S_(u,k){let v=u.s[k];const fx=u.fx.filter(f=>f.k===k),add=fx.reduce((a,f)=>a+f.v,0),fl=fx.reduce((a,f)=>a+(f.f||0),0);let r=MUL[k]?Math.max(v*.1,v*(1+add)+fl):v+add*100;
   if(!u.side){if(u.cls==='paladin'&&u.tn&&(k==='def'||k==='sdf'))r*=1+Math.min(7,u.tn)/100;else if(u.cls==='mage'&&u.af&&k==='sat')r*=1+u.af/100;else if(k==='crit'&&u.de)r+=u.de}return r}
 const nm=u=>`<b class="${u.side?'e':'h'}">${esc(dn(u))}</b>`;
 function mkHU(h,p){const r=p.run,s=stats(h,{bond:bondBonus(h.id,p.mem),bl:r.bl}),w=item(h.gear.weapon);
   return{side:0,id:h.id,h,name:h.name,cls:h.cls,s,max:s.hp,hp:r.down[h.id]?0:Math.min(r.hp[h.id],s.hp),sta:Math.min(r.sta[h.id],s.sta),ene:Math.min(r.ene[h.id],s.ene),fx:[],shield:0,taunt:0,grit:!!(w&&w.grit),moves:h.mv.map(i=>CL[h.cls].mv[i]),main:h.main,lg:h.legend||null,row:rowOf(p,h.id),rcrit:p.mem.some(m=>m!==h.id&&pairOf(h.id,m)?.t==='riv')?5:0}}
-function mkEU(f,L,boss,ps=4){const a=(58+18*(L-1))*f[3]*(boss?1.12:1);
-  const s={hp:Math.round((580+185*(L-1))*f[2]*(boss?1.2+.25*Math.min(5,ps):1)),atk:Math.round(a),sat:Math.round(a),def:Math.round((38+10*(L-1))*f[4]),sdf:Math.round((38+10*(L-1))*f[5]),spd:Math.round(f[6]+(L-1)*.7),crit:5,cd:150,ls:0};
+function mkEU(f,L,boss,ps=4){const a=(EK.a0+EK.a1*(L-1))*f[3]*(boss?1.12:f[8]==='A'?.8:1);
+  const s={hp:Math.round((EK.hp0+EK.hp1*(L-1))*f[2]*(boss?1.2+.25*Math.min(5,ps):1)),atk:Math.round(a),sat:Math.round(a),def:Math.round((EK.d0+EK.d1*(L-1))*f[4]),sdf:Math.round((EK.d0+EK.d1*(L-1))*f[5]),spd:Math.round(f[6]*(1+.125*(L-1))),crit:5,cd:150,ls:0};
   return{side:1,boss,cnt0:1,alive:1,name:f[0],dt:f[1],role:f[8],amb:f[8]==='A',s,max:s.hp,hp:s.hp,bar:60,bmax:100,mv:EM[f[7]],fx:[],shield:0,taunt:0,row:'F'}}
 function addFx(u,list,mul=1,from=null){for(const[k,v0,n]of list){if(from){const f=Math.round(v0*from[k]*mul),e=u.fx.find(x=>x.k===k&&x.f);if(e){e.f=Math.max(e.f,f);e.n=Math.max(e.n,n)}else u.fx.push({k,v:0,f,n});continue}const v=v0*mul,e=u.fx.find(f=>f.k===k&&!f.f&&Math.sign(f.v)===Math.sign(v));if(e){e.v=Math.sign(v)*Math.max(Math.abs(e.v),Math.abs(v));e.n=Math.max(e.n,n)}else u.fx.push({k,v,n})}}
 const healPow=u=>u.cls==='paladin'?S_(u,'sdf'):S_(u,'sat');
@@ -806,7 +809,7 @@ const mercy=(u,t)=>!u.side&&u.cls==='cleric'&&t.hp/t.max<.3?1.25:1;
 function hpHeal(u,amt,quiet){amt=Math.round(Math.min(amt,u.max-u.hp));if(amt<=0||u.hp<=0)return 0;u.hp+=amt;if(!quiet){u.fxt='+'+amt;u.fxc='heal'}return amt}
 function damage(a,t,o){
   if(t.hp<=0)return 0;
-  const dodge=clamp((S_(t,'spd')-S_(a,'spd'))*.5,0,20);
+  const dodge=clamp((S_(t,'spd')/Math.max(1,S_(a,'spd'))-1)*10,0,20);
   if(Math.random()*100<dodge){t.fxt='Miss';t.fxc='miss';B.log.push(`${nm(t)} dodges ${nm(a)}'s attack`);return 0}
   const b=o.b||{},ty=o.t;let A,D;
   if(ty==='P'){A=S_(a,'atk')*(1+(b.atk||0));D=S_(t,'def')}
@@ -1062,8 +1065,9 @@ async function endDay(){
   ${news.length?`<h4>At the tavern</h4>${news.map(x=>`<p>${x}</p>`).join('')}`:''}<h4>${S.est?'Night at the estate':'Night at the tavern'}</h4><p>${home.length} hero(es) stayed home. ${S.est?`Estate expenses: <b style="color:var(--gold)">${cost} g</b>.`:`Lodging: <b style="color:var(--gold)">${cost} g</b>.`}${jobs?` Odd jobs earned <b style="color:var(--gold)">${jobs} g</b>.`:''}${unpaid.length?` <b style="color:var(--red)">Couldn't pay for ${unpaid.map(h=>esc(h.name)).join(', ')}</b> — loyalty −5%.`:''}</p>${train.map(x=>`<p>${x}</p>`).join('')}
   <p class="sm mut">Renown: ${rankTxt()}</p><div class="row"><button class="btn" data-a="close">Day ${S.day} begins</button></div></div>`)}
 
-const VER='0.12.0';
+const VER='0.13.0';
 const PATCHES=[
+{v:'0.13.0',d:'19 Dec 2026',n:['Stat growth rework: every stat now grows by itself each level, faster for higher grades, so no stat stays stuck at its level-1 value. HP grows at least at grade B speed for every class. Your 10 points per level shape the hero on top (about half of all growth each). Existing heroes keep their points and simply get the new growth.','Speed rework: dodge now compares speeds as a ratio. 1.5× the attacker\'s speed = 5% dodge, 2× = 10%, 3× or more = 20%. Enemy speed grows with level in proportion, so fast and slow enemies keep their character, and slow heroes are no longer dodged more and more late in the game.','Two new builds for each gender. Men: Duelist (ATK + SPD) and Tempest (SP.ATK + SPD). Women: Sentinel (DEF + SPD) and Mistwalker (SP.DEF + SPD).','Enemies rebalanced for the new growth: more HP, DEF and damage. Assassin-type enemies hit a little softer, so they need about 3 hits to kill a level-matched back-row hero on Medium, though big packs and crits on Hard or Extreme can still finish one in a single blow.','The creation screen and hero sheets show how much each stat grows per level.']},
 {v:'0.12.0',d:'19 Dec 2026',n:['New hero creation screen: class cards show only the 8 main grades. Tap a class to see its role, what it is good for, its passive, level-1 stats, how much each point adds, and its crit, crit damage, life steal and Support.','Every class has a passive: Warrior Unyielding (one emergency shield per battle), Paladin Steadfast (+1% DEF and SP.DEF per turn, up to 7%), Berserker Bloodlust (more life steal at low HP), Archer Deadeye (crit builds while not hit), Rogue Ambush (first hit always crits), Mage Arcane Flow (SP.ATK builds with each spell), Cleric Mercy (stronger heals on badly hurt allies), Necromancer Soul Harvest (recovers when enemies fall).','Heals can now crit, using the healer\'s crit chance, for half the crit damage bonus.','New recruits only roll traits that help their class. Existing heroes keep their traits.','No more one-hire-per-day limit: hire as many as you can afford.','Seek a recruit: post a notice at the tavern for the class, gender, build and/or trait you want. 20–80 g a day (rising slowly with your level) and a fixed daily chance, better with higher renown.','Legends are harder to win: they only come to Respected companies from day 15, each needs a higher renown rank, and their conditions are about 50% bigger. Their bonus is now +5% to all stats plus a unique signature passive, so a well-trained recruit can come close.']},
 {v:'0.11.1',d:'19 Dec 2026',n:['The HP + SP.ATK build (formerly Battlemage) is now called Invoker (same effect: +10% HP and SP.ATK).']},
 {v:'0.11.0',d:'19 Dec 2026',n:['Every class now has grades for crit chance, crit damage, life steal and a new Support stat (shown on hero sheets). Berserkers get 200% crit damage and 5% life steal; Rogues drop to 150% crit damage; Necromancers have the most life steal; Clerics the most Support.','Support boosts the heals, buffs and debuffs a hero gives. Heals now scale with SP.ATK and Support. Paladins are the exception: their guards and heals scale with their own DEF and SP.DEF, so a sturdy Paladin shields the whole party with its own defences.','Cleric rebalanced: HP C, SP.ATK A, SP.DEF B, Support S.','New gender builds. Men: Vanguard (HP + ATK), Invoker (HP + SP.ATK) or Striker (ATK + SP.ATK). Women: Bulwark (HP + DEF), Warden (HP + SP.DEF) or Guardian (DEF + SP.DEF). Existing heroes were moved to the closest new build; change it with a respec.','Training points: up to 200 per hero (88 per stat, +0.2% each). Earn them with Focused training at home or manuals from the tavern; a reset tonic clears them.','Inseparable and Sweethearts bonds now only form between a man and a woman.']},
@@ -1103,7 +1107,8 @@ const GUIDE=[
 ['Moves and bars','Each hero equips 4 of their class\'s 8 moves — 2 offense and 2 defense (Paladin and Cleric may take 3 defense; Rogue and Berserker 3 offense). Physical moves cost Stamina, special moves cost Energy, grit moves cost both. Basic attacks refill 10% of both bars. Bars and HP do not refill during an expedition — only potions, basic attacks and camping help.'],
 ['Formation','Put heroes in the front, middle or back row. Single enemy attacks mostly hit the front (80/15/5). Hit-all attacks deal 100% to the front, 60% to the middle and 30% to the back. Assassins go for your back line; a middle row blocks them half the time. Warriors and Paladins lose damage away from the front; Berserkers and Rogues only at the back; ranged classes never.'],
 ['Enemies','Organised enemies fight in rows, so your Warriors, Paladins and Berserkers can only reach the nearest row while Rogues, Archers and casters hit anyone. Swarms have no rows, but bosses always stay at the back. Scout a region first to see each enemy\'s role and move.'],
-['Speed and dodge','Faster units act first. You also dodge 0.5% of attacks for every point of speed you have over the attacker, up to 20%.'],
+['Speed and dodge','Faster units act first each round. Dodge depends on how many times faster you are than the attacker: 1.5× = 5%, 2× = 10%, 3× or more = 20% (the cap). Enemies dodge slow heroes the same way.'],
+['Stats and levels','Every stat grows by itself each level, faster for higher grades (HP grows at least at grade B speed for every class). On top of that you get 10 points per level to shape the hero, plus training points.'],
 ['Expeditions and days','Each stage takes a day. Between stages pick a small blessing. Each day in the field you can continue, camp (recovers HP, Stamina and Energy by grade) or return home with your loot. If the whole party falls, the loot is lost.'],
 ['The tavern','Heroes at the tavern train (5% of a level per day), take odd jobs for gold or XP, or scout regions (Rogues and Archers in 1 day, others 2). Everyone staying pays 5 g + 1 g per level a night. Hire as many recruits as you can afford. To find someone specific, post a Seek a recruit notice: choose class, gender, build and/or trait, pay a daily fee, and a match turns up when they see it (the more you ask for, the higher the fee and the lower the daily chance; higher renown makes it likelier).'],
 ['Loyalty and bonds','Recruits have a temperament and a loyalty gauge. They object when things look grim, with reasons for and against. Overruling them costs loyalty (how much depends on temperament). Below 25% they refuse orders unless you lead them in person. Heroes who adventure together grow close (up to +3% stats) or clash (down to −3%).'],
