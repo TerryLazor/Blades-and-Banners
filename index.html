@@ -144,6 +144,7 @@ select{font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--
 #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--gold);color:#1d1606;font-weight:700;padding:10px 16px;border-radius:10px;z-index:30;max-width:90vw;text-align:center;font-size:14px}
 #toast[hidden]{display:none}
 .cls{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.crw{display:grid;gap:12px}.crw .cdet{margin:0}@media(min-width:760px){.crw{grid-template-columns:3fr 2fr;align-items:start}.crw .cdet{position:sticky;top:10px}}
 .cc{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:left;display:flex;flex-direction:column;gap:4px}
 .cc.on{border-color:var(--gold);background:var(--pan2)}
 .grades{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px 6px;font-size:12px;color:var(--mut)}.grades b{color:var(--ink)}
@@ -179,6 +180,28 @@ const TN={P:'Physical',S:'Special',G:'Grit'};
 const BD={M:{a:['hp','atk'],b:['hp','sat'],c:['atk','sat']},F:{a:['hp','def'],b:['hp','sdf'],c:['def','sdf']}};
 const BDN={M:{a:"Vanguard",b:"Invoker",c:"Striker"},F:{a:"Bulwark",b:"Warden",c:"Guardian"}};
 const GALW={M:'+10% per Stamina point, +20% crit damage',F:'+10% per Energy point, +10% crit chance'};
+const PAS={warrior:{n:'Unyielding',d:'Once per battle, a hit that would drop it below 20% HP first gives it a shield worth 15% of its max HP.'},
+paladin:{n:'Steadfast',d:'+1% DEF and SP.DEF at the start of each of its turns, up to +7%.'},
+berserker:{n:'Bloodlust',d:'Extra life steal as its HP drops: +3% below 70%, +6% below 50%, +10% below 25%.'},
+archer:{n:'Deadeye',d:'+2% crit chance each turn it isn\'t hit, up to +10%. Resets when it is hit.'},
+rogue:{n:'Ambush',d:'Its first attack that lands each battle is always a critical hit.'},
+mage:{n:'Arcane Flow',d:'Each special or grit move it uses gives +3% SP.ATK for the rest of the battle, up to +15%.'},
+cleric:{n:'Mercy',d:'Heals on allies below 30% HP are 25% stronger.'},
+necromancer:{n:'Soul Harvest',d:'Whenever an enemy group falls, it restores 3% of its max HP and 5% of its Energy.'}};
+const CUSE={warrior:'A sturdy front-liner who hits hard and draws attacks to itself. Easy to build and forgiving, so a good first hero.',
+paladin:'The best tank. Its guards and heals scale with its own DEF and SP.DEF, so a sturdy Paladin protects the whole party. Hits softly: pair it with damage dealers.',
+berserker:'A front-line bruiser with huge crits and life steal that gets stronger the more hurt it is. Build HP and ATK.',
+archer:'A back-row marksman that deals both physical and special damage. Useful when you don\'t know what\'s waiting.',
+rogue:'The fastest hero. Picks off weak enemies, dodges a lot and crits most often. Fragile, so keep it off the front row.',
+mage:'A back-row caster with the best SP.ATK and area spells. Cuts through armoured enemies, but fragile.',
+cleric:'The main healer and support: heals, buffs the party and weakens enemies. Most parties want one.',
+necromancer:'A back-row drainer with the most life steal. Deals special damage and keeps itself alive.'};
+const traitPool=cls=>[...new Set([...favStats(cls),'hp',barStat(cls)])];
+const SKF=[20,35,55,80],SKC=[.6,.4,.25,.15],SKR=[.5,.75,1,1.25,1.25,1.25];
+const skN=f=>['cls','g','bd','tr'].filter(k=>f[k]).length;
+const skFee=f=>Math.round(SKF[skN(f)-1]*(1+.1*Math.floor(hero(S.me).lvl/5)));
+const skCh=f=>SKC[skN(f)-1]*SKR[rank()];
+const skDesc=f=>`a ${f.g?(f.g==='F'?'female ':'male '):''}${f.cls?CL[f.cls].n:'recruit'}${f.bd&&f.g?` (${BDN[f.g][f.bd]})`:''}${f.tr?` with the ${TRN[f.tr]} trait`:''}`;
 const bdTxt=(g,b)=>`${BDN[g][b]}: +10% ${BD[g][b].map(k=>STN[k]).join(' and ')}`;
 const gTxt=h=>`${h.g==='F'?'Female':'Male'} · ${bdTxt(h.g,h.bd||'a')} · ${GALW[h.g]}.`;
 const TCOL={P:'var(--P)',S:'var(--S)',G:'var(--G)'};
@@ -321,16 +344,24 @@ const RK=[[0,'Unknown'],[40,'Known'],[120,'Respected'],[300,'Renowned'],[600,'Fa
 // Legendary heroes: fixed names and personas. Add more entries here any time — the game picks them up automatically.
 // fav types: kill {foe,n}, req {n}, friend {n}, loy {n}, clear {z}
 const LEG=[
-{k:'brannoc',name:'Brannoc Ironvow',cls:'warrior',g:'M',tmp:'proud',tr:['def'],rank:1,title:'the Unbroken Shield',bio:'Held the Halvard bridge alone for a night against a warband, then refused every lord who came asking for him.',line:'I follow no one who hasn\'t bled for the roads. Thin the bandits, then we talk.',fav:{t:'kill',foe:'Bandit',n:30}},
-{k:'kestrel',name:'Kestrel Ashgrove',cls:'archer',g:'F',tmp:'wary',tr:['spd'],rank:1,title:'the Grey Fletcher',bio:'Hunts the forest roads for whoever pays, and walks away from whoever breaks their word.',line:'Promises are cheap. Show me the jobs you\'ve actually finished.',fav:{t:'req',n:4}},
-{k:'aldous',name:'Brother Aldous Fen',cls:'cleric',g:'M',tmp:'easy',tr:['sdf'],rank:1,title:'of the Roadside Chapel',bio:'A wandering healer who patched up three rival companies after the Siege of Corrow, and buried too many of them.',line:'A company that laughs together lives longer. Show me yours does.',fav:{t:'friend',n:3}},
-{k:'seraphine',name:'Seraphine Vale',cls:'paladin',g:'F',tmp:'devoted',tr:['hp'],rank:2,title:'Knight of the Last Vigil',bio:'Sole survivor of an order that died keeping its oath. She is looking for a banner worth swearing to again.',line:'Loyalty runs both ways. Let me see that your people would follow you anywhere.',fav:{t:'loy',n:3}},
-{k:'orrin',name:'Orrin Blackwater',cls:'mage',g:'M',tmp:'wary',tr:['sat'],rank:2,title:'the Drowned Scholar',bio:'Studied the Sunken Crypt for years before the floodwaters took his tower. He wants it cleansed.',line:'Conquer the crypt, and I\'ll know you finish what you start.',fav:{t:'clear',z:2}},
-{k:'vesper',name:'Vesper Quill',cls:'rogue',g:'F',tmp:'proud',tr:['atk'],rank:2,title:'the Ninth Knife',bio:'Eight thieves\' guilds tried to own her. She left each one a single blade on the guildmaster\'s pillow.',line:'Wraiths are the only marks I\'ve never collected. Bring me their silence.',fav:{t:'kill',foe:'Wraith',n:25}},
-{k:'grumm',name:'Grumm Stonejaw',cls:'berserker',g:'M',tmp:'proud',tr:['hp'],rank:3,title:'Troll-Breaker',bio:'Came down from Frostfang wearing a troll\'s jawbone as a belt buckle, and has been looking for a worthy fight ever since.',line:'Trolls. Thirty of them. Then we drink.',fav:{t:'kill',foe:'Ice Troll',n:30}},
-{k:'morwenna',name:'Morwenna Ashcroft',cls:'necromancer',g:'F',tmp:'easy',tr:['ene'],rank:3,title:'Keeper of the Mire',bio:'Speaks with what lingers in the marsh. The Mire Queen took her sister; she wants her avenged.',line:'End the Mire Queen, and my dead are yours to command.',fav:{t:'clear',z:4}}];
+{k:'brannoc',name:'Brannoc Ironvow',cls:'warrior',g:'M',tmp:'proud',tr:['def'],rank:2,title:'the Unbroken Shield',bio:'Held the Halvard bridge alone for a night against a warband, then refused every lord who came asking for him.',line:'I follow no one who hasn\'t bled for the roads. Thin the bandits, then we talk.',fav:{t:'kill',foe:'Bandit',n:45}},
+{k:'kestrel',name:'Kestrel Ashgrove',cls:'archer',g:'F',tmp:'wary',tr:['spd'],rank:2,title:'the Grey Fletcher',bio:'Hunts the forest roads for whoever pays, and walks away from whoever breaks their word.',line:'Promises are cheap. Show me the jobs you\'ve actually finished.',fav:{t:'req',n:6}},
+{k:'aldous',name:'Brother Aldous Fen',cls:'cleric',g:'M',tmp:'easy',tr:['sdf'],rank:2,title:'of the Roadside Chapel',bio:'A wandering healer who patched up three rival companies after the Siege of Corrow, and buried too many of them.',line:'A company that laughs together lives longer. Show me yours does.',fav:{t:'friend',n:5}},
+{k:'seraphine',name:'Seraphine Vale',cls:'paladin',g:'F',tmp:'devoted',tr:['hp'],rank:3,title:'Knight of the Last Vigil',bio:'Sole survivor of an order that died keeping its oath. She is looking for a banner worth swearing to again.',line:'Loyalty runs both ways. Let me see that your people would follow you anywhere.',fav:{t:'loy',n:5}},
+{k:'orrin',name:'Orrin Blackwater',cls:'mage',g:'M',tmp:'wary',tr:['sat'],rank:3,title:'the Drowned Scholar',bio:'Studied the Sunken Crypt for years before the floodwaters took his tower. He wants it cleansed.',line:'Conquer the crypt, and I\'ll know you finish what you start.',fav:{t:'clear',z:2,n:2}},
+{k:'vesper',name:'Vesper Quill',cls:'rogue',g:'F',tmp:'proud',tr:['atk'],rank:3,title:'the Ninth Knife',bio:'Eight thieves\' guilds tried to own her. She left each one a single blade on the guildmaster\'s pillow.',line:'Wraiths are the only marks I\'ve never collected. Bring me their silence.',fav:{t:'kill',foe:'Wraith',n:40}},
+{k:'grumm',name:'Grumm Stonejaw',cls:'berserker',g:'M',tmp:'proud',tr:['hp'],rank:4,title:'Troll-Breaker',bio:'Came down from Frostfang wearing a troll\'s jawbone as a belt buckle, and has been looking for a worthy fight ever since.',line:'Trolls. Thirty of them. Then we drink.',fav:{t:'kill',foe:'Ice Troll',n:45}},
+{k:'morwenna',name:'Morwenna Ashcroft',cls:'necromancer',g:'F',tmp:'easy',tr:['ene'],rank:4,title:'Keeper of the Mire',bio:'Speaks with what lingers in the marsh. The Mire Queen took her sister; she wants her avenged.',line:'End the Mire Queen, and my dead are yours to command.',fav:{t:'clear',z:4,n:2}}];
 {const T=Z.find(z=>z.tower);Z.forEach((z,i)=>{if(!z.tower&&!z.endless){z.fo=T.foes.length;T.foes.push(...z.foes)}})}
 const regs=Z.filter(z=>!z.tower&&!z.endless);
+const LSP={brannoc:{n:'Unbroken Oath',d:'While he stands in the front row, allies in the middle and back rows take 5% less damage.'},
+kestrel:{n:'Hunter\'s Mark',d:'Her attacks deal 10% more damage to enemies below half HP.'},
+aldous:{n:'Roadside Grace',d:'At the start of each of his turns, every ally recovers 2% of their max HP.'},
+seraphine:{n:'Last Vigil',d:'Once per battle, while she stands, an ally (or she herself) who would fall is left at 1 HP instead.'},
+orrin:{n:'Drowned Lore',d:'His hit-all spells deal 15% more damage.'},
+vesper:{n:'The Ninth Knife',d:'After she finishes off an enemy group, her next attack is a critical hit.'},
+grumm:{n:'Troll-Breaker',d:'Deals 15% more damage to bosses and guardians.'},
+morwenna:{n:'Mire\'s Due',d:'Her life steal also heals the most wounded ally for half as much.'}};
 const LEGK=Object.fromEntries(LEG.map(l=>[l.k,l]));
 const ORIG=['grew up on a fishing boat off the Salt Coast','was raised in a mountain monastery','is the youngest of nine children from a farming village','deserted a lord\'s army after a battle they won','was a city guard until the city burned','learned their trade from a travelling circus','comes from a family of disgraced nobles','spent years as a caravan guard on the desert roads','was left as a baby at a temple door','worked the mines until a cave-in ended that life'];
 const MOTV=['wants enough gold to buy back the family farm','is hunting the bandit who killed their mentor','wants their name sung in taverns','sends every coin home to a sick parent','wants to prove an old commander wrong','is searching for a missing sibling','simply loves a good fight','wants to see every corner of the map','owes a debt to a dangerous man','is running from something they won\'t talk about'];
@@ -342,7 +373,7 @@ const WHO=['the miller','a farmer\'s widow','the blacksmith','the harbourmaster'
 
 /* ================= STATE ================= */
 let S,B=null;
-const UI={tab:'exp',bf:'all',delay:350,auto:false,cf:null,cr:{cls:'warrior',g:'M',bd:'a'},busy:false,sel:null};
+const UI={sk:{cls:'',g:'',bd:'',tr:''},tab:'exp',bf:'all',delay:350,auto:false,cf:null,cr:{cls:'warrior',g:'M',bd:'a'},busy:false,sel:null};
 const fresh=()=>({v:5,bdv:2,man:{},ton:0,est:null,pairs:{},pb:{},tcp:0,tmax:0,disp:[],dact:[],titles:{},cd:{},relv:[],deep:0,plan:{},scout:{},kills:{},renown:0,board:[],reqs:[],reqDone:0,clears:{},pet:[],leg:{},day:1,gold:500,heroes:[],items:[],pot:{hp:3,sta:1,ene:1},parties:[],nid:1,me:null,clan:'',cleared:{},bonds:{},tav:[],hired:0,fallen:[]});
 const hero=id=>S.heroes.find(h=>h.id===id);
 const item=id=>id&&S.items.find(i=>i.id===id);
@@ -367,7 +398,7 @@ function favState(f){if(!f)return{done:true,txt:''};
   if(f.t==='loy'){const c=S.heroes.filter(h=>!h.main&&h.loy>=80).length;return{done:c>=f.n,txt:`Have ${f.n} heroes with 80%+ loyalty (${c}/${f.n})`}}
   if(f.t==='req'){const c=S.reqDone-(f.base||0);return{done:c>=f.n,txt:`Complete ${f.n} town request${f.n>1?'s':''} (${Math.min(c,f.n)}/${f.n})`}}
   if(f.t==='friend'){const c=friendPairs();return{done:c>=f.n,txt:`Have ${f.n} pairs of friends in your company (${Math.min(c,f.n)}/${f.n})`}}
-  if(f.t==='clear'){const c=(S.clears[f.z]||0)-(f.base||0);return{done:c>=1,txt:`Conquer ${Z[f.z].n} (${c>=1?'done':'not yet'})`}}
+  if(f.t==='clear'){const c=(S.clears[f.z]||0)-(f.base||0),n=f.n||1;return{done:c>=n,txt:n>1?`Conquer ${Z[f.z].n} ${n} times (${Math.min(c,n)}/${n})`:`Conquer ${Z[f.z].n} (${c>=1?'done':'not yet'})`}}
   return{done:true,txt:''}}
 function gapLine(cls){const hs=S.heroes,has=c=>hs.some(h=>h.cls===c),sp=hs.filter(h=>!isPhys(h.cls)).length,ph=hs.length-sp;
   if(cls==='cleric'&&!has('cleric'))return'You have nobody to mend your wounds out there. I can fix that.';
@@ -395,7 +426,7 @@ function petitions(rep){
   const rk=rank(),dead=new Set(S.fallen.map(f=>f.name));
   const cand=LEG.filter(l=>l.rank<=rk&&!S.leg[l.k]?.hired&&!dead.has(l.name)&&!S.pet.some(p=>p.k===l.k)&&(S.leg[l.k]?.cd||0)<=S.day);
   const first=!Object.keys(S.leg).length;
-  if(rk>=1&&cand.length&&S.pet.length<2&&(first||Math.random()<.18+.07*rk)){const l=pick(cand);
+  if(rk>=2&&S.day>=15&&cand.length&&S.pet.length<2&&(first||Math.random()<.15+.05*(rk-2))){const l=pick(cand);
     if(!S.leg[l.k]){const f={...l.fav};if(f.t==='kill')f.base=S.kills[f.foe]||0;if(f.t==='req')f.base=S.reqDone;if(f.t==='clear')f.base=S.clears[f.z]||0;S.leg[l.k]={fav:f}}
     S.pet.push({k:l.k,until:S.day+4});rep&&rep.push(`<b style="color:var(--gold)">${esc(l.name)}, ${esc(l.title)}</b>, has come to the tavern asking for you.`)}}
 const perPt=(h,k)=>{let v=PER[k]*GV[grade(h,k)];if(k==='sta'&&h.g==='M'||k==='ene'&&h.g==='F')v*=1.1;return v};
@@ -406,7 +437,7 @@ function stats(h,o={}){
   if(h.tp)for(const k of ST)if(h.tp[k])s[k]*=1+.002*h.tp[k];
   for(const k of BD[h.g][h.bd||'a'])s[k]*=1.1;
   const tr=h.tr||[];for(const t of tr)s[t]*=1+.05/tr.length;
-  if(h.legend)for(const k of ST)s[k]*=1.08;
+  if(h.legend)for(const k of ST)s[k]*=1.05;
   for(const k of SEC)s[k]=SGV[k][sgrade(h.cls,k)];s.crit+=h.g==='F'?10:0;s.cd+=h.g==='M'?20:0;
   const g={...h.gear,...(o.over||{})};
   for(const id of Object.values(g)){const it=item(id);if(it)for(const[k,v]of Object.entries(it.s))s[k]=(s[k]||0)+v}
@@ -449,16 +480,16 @@ function autoSpend(h,n){const fav=favStats(h.cls),w={};for(const k of fav)w[k]=G
     for(let i=0;i<c;i++){let best=fav[0],bv=1e9;for(const k of fav){const v=((h.pts[k]||0)+1)/w[k];if(v<bv){bv=v;best=k}}h.pts[best]=(h.pts[best]||0)+1}}}
 function newHero(o){const h={id:'h'+(S.nid++),name:o.name,cls:o.cls,g:o.g,bd:o.bd||bestBuild(o.cls,o.g),lvl:o.lvl||1,xp:0,pts:{},free:0,gear:{},tr:o.tr||[],tmp:o.tmp||null,loy:o.tmp?TM[o.tmp].loy:100,mv:defMoves(o.cls),rs:0,main:!!o.main,joined:S.day,hl:o.lvl||1,amb:o.main?null:pick(Object.keys(AMB)),merit:0,kd:0};
   if(o.main)h.free=10*h.lvl;else autoSpend(h,10*h.lvl);return h}
-function mkRecruit(lv){const h0=mkRecruit0(lv);h0.bio=`${h0.name} ${pick(ORIG)} and ${pick(MOTV)}.`;return h0}
-function mkRecruit0(lv){const g=Math.random()<.5?'M':'F',used=new Set(S.heroes.map(h=>h.name).concat(S.tav.map(r=>r.h.name)));
+function mkRecruit(lv,f){const h0=mkRecruit0(lv,f||{});h0.bio=`${h0.name} ${pick(ORIG)} and ${pick(MOTV)}.`;return h0}
+function mkRecruit0(lv,f){const g=f.g||(Math.random()<.5?'M':'F'),used=new Set(S.heroes.map(h=>h.name).concat(S.tav.map(r=>r.h.name)));
   let nm=pick(g==='M'?NM:NF);if(used.has(nm))nm+=' '+pick(['the Bold','Stormborn','of the Dunes','Ironhand','the Quiet','Ashford']);
-  const k=[...ST];const t1=pick(k);let tr=[t1];if(Math.random()<.15){let t2=pick(k);while(t2===t1)t2=pick(k);tr.push(t2)}
-  return newHero({name:nm,cls:pick(CLS),g,lvl:lv,tr,tmp:pick(TMK)})}
+  const cls=f.cls||(f.tr?pick(CLS.filter(c=>traitPool(c).includes(f.tr))):pick(CLS)),k=traitPool(cls);const t1=f.tr||pick(k);let tr=[t1];if(Math.random()<.15&&k.length>1){let t2=pick(k);while(t2===t1)t2=pick(k);tr.push(t2)}
+  return newHero({name:nm,cls,g,bd:f.g&&f.bd?f.bd:null,lvl:lv,tr,tmp:pick(TMK)})}
 const price=h=>{const ml=hero(S.me).lvl;return 60+50*h.lvl+Math.max(0,h.lvl-ml)*60};
 function refreshTavern(){const top=[...S.heroes].sort((a,b)=>b.lvl-a.lvl).slice(0,4),avg=Math.round(top.reduce((a,h)=>a+h.lvl,0)/top.length),rk=rank();
   S.tav=(S.tav||[]).filter(r=>!r.sold&&r.until>S.day);
   const want=4+(rk>=2?1:0)+(rk>=4?1:0),lv=[avg-2,avg-1,avg,avg+1,avg+2+rk,avg+3+rk];
-  let i=0;while(S.tav.length<want&&i<12){const l=Math.max(1,lv[i%lv.length]);i++;if(S.tav.some(r=>r.h.lvl===l)&&i<6)continue;
+  let i=0;while(S.tav.filter(r=>!r.sk).length<want&&i<12){const l=Math.max(1,lv[i%lv.length]);i++;if(S.tav.some(r=>r.h.lvl===l)&&i<6)continue;
     const h=mkRecruit(l),req=reqRank(l),r={h,sold:0,req,until:S.day+1};if(req>rk){r.fav=mkFav(h.tmp,req-rk);r.until=S.day+5}S.tav.push(r)}
   S.tav.sort((a,b)=>a.h.lvl-b.h.lvl)}
 function autoEquip(h){let n=0;for(const sl of SLOTS){const cur=power(stats(h));let best=null,bd=0;for(const it of S.items){if(it.on||it.slot!==sl||!fits(it,h))continue;const d=power(stats(h,{over:{[sl]:it.id}}))-cur;if(d>bd){bd=d;best=it}}if(best){equip(h,best);n++}}return n}
@@ -477,6 +508,13 @@ const bondName=v=>v>=60?'Close friends':v>=25?'Friends':v<=-60?'Rivals':v<=-25?'
 function bondBonus(id,mates){let t=0,x=0;for(const m of mates)if(m!==id){t+=bond(id,m)/100*1.5;const p=pairOf(id,m);if(p)x+={sib:2,ins:2,sw:3}[p.t]||0}return clamp(Math.round(t*10)/10,-3,3)+x}
 
 /* ================= VIEWS ================= */
+function classDetail(c){const y=CL[c.cls],t={cls:c.cls,g:c.g,bd:c.bd,pts:{},gear:{},tr:[],lvl:1},s=stats(t),RN={F:'front',M:'middle',B:'back'};
+  return `<div class="card cdet" style="border-color:${y.col}"><div style="display:flex;gap:10px;align-items:center">${av(y.w,y.col,48)}<div><b style="font-family:Cinzel,serif;font-size:18px">${y.n}</b><br><span class="sm mut">${y.role} · ${WT[y.w]} · starts in the ${RN[defRow(c.cls)]} row</span></div></div>
+  <p class="sm" style="margin:8px 0">${CUSE[c.cls]}</p>
+  <p class="sm" style="margin:0 0 8px">Class passive: <b style="color:var(--gold)">${PAS[c.cls].n}</b> — ${PAS[c.cls].d}</p>
+  <table class="sm" style="width:100%;border-collapse:collapse"><tr class="mut"><td>Stat</td><td>Grade</td><td style="text-align:right">Level 1</td><td style="text-align:right">Per point</td></tr>${ST.map(k=>`<tr style="border-top:1px solid var(--line)"><td>${STN[k]}</td><td><b>${grade(t,k)}</b></td><td style="text-align:right">${s[k]}</td><td style="text-align:right">+${Math.round(perPt(t,k)*10)/10}</td></tr>`).join('')}</table>
+  <p class="sm" style="margin:8px 0 0">Crit chance <b>${s.crit}%</b> (${sgrade(c.cls,'crit')}) · Crit damage <b>${s.cd}%</b> (${sgrade(c.cls,'cd')}) · Life steal <b>${s.ls}%</b> (${sgrade(c.cls,'ls')}) · Support <b>+${s.sup}%</b> (${sgrade(c.cls,'sup')})</p>
+  <p class="sm mut" style="margin:6px 0 0">Moves: ${y.x3?`may take 3 ${y.x3==='O'?'offense':'defense'} moves`:'2 offense + 2 defense'}. Level 1 values include your gender and build.</p></div>`}
 function vCreate(){const c=UI.cr,x=CL[c.cls];
   return `<div class="tav"><h2>Forge your legend</h2><p class="mut" style="margin:0">Your hero leads the company and can never die — only be downed. Everyone you recruit can.</p>${(()=>{try{return ['bnb_save_v1','bnb_save_v3','bnb_save_v4'].some(k=>localStorage.getItem(k))?'<p class="sm" style="margin:8px 0 0;color:var(--gold)">This version is a new game — earlier saves do not carry over.</p>':''}catch(e){return''}})()}</div>
   <label for="cn">Your hero's name</label><input type="text" id="cn" maxlength="18" placeholder="e.g. Loel">
@@ -485,7 +523,7 @@ function vCreate(){const c=UI.cr,x=CL[c.cls];
   <p class="sm mut" style="margin:6px 0 0">${c.g==='M'?'Male':'Female'}: always ${GALW[c.g]}.</p>
   <label>Build</label><div class="seg">${['a','b','c'].map(b=>`<button class="btn ${c.bd===b?'':'ghost'}" data-a="bd" data-v="${b}" style="font-size:14px;line-height:1.2;padding:6px 8px">${BDN[c.g][b]}<br><span style="font-weight:500;font-size:12px">+10% ${BD[c.g][b].map(k=>STN[k]).join(' & ')}</span></button>`).join('')}</div>
   <p class="sm mut" style="margin:6px 0 0">Best fit for a ${CL[c.cls].n}: ${BDN[c.g][bestBuild(c.cls,c.g)]}. You can change it later in a respec.</p>
-  <label>Class</label><div class="cls">${CLS.map(k=>{const y=CL[k];return `<button class="cc${c.cls===k?' on':''}" data-a="cls" data-v="${k}">${av(y.w,y.col,40)}<b>${y.n}</b><span class="sm mut">${y.role}${y.x3?` · may take 3 ${y.x3==='O'?'offense':'defense'} moves`:''}</span><div class="grades">${ST.map((s,i)=>`<span>${STN[s].replace('Stamina','STA').replace('Energy','ENE').replace('SP.','S.')} <b>${y.gr[i]}</b></span>`).join('')}${SEC.map((q,i)=>`<span>${['CRT','CDM','LS','SUP'][i]} <b>${y.sg[i]}</b></span>`).join('')}</div></button>`}).join('')}</div>
+  <label>Class <span class="sm mut">— tap one to see the details</span></label><div class="crw"><div class="cls">${CLS.map(k=>{const y=CL[k];return `<button class="cc${c.cls===k?' on':''}" data-a="cls" data-v="${k}">${av(y.w,y.col,40)}<b>${y.n}</b><span class="sm mut">${y.role}</span><div class="grades">${ST.map((s,i)=>`<span>${STN[s].replace('Stamina','STA').replace('Energy','ENE').replace('SP.','S.')} <b>${y.gr[i]}</b></span>`).join('')}</div></button>`}).join('')}</div>${classDetail(c)}</div>
   <p class="note">Grades show how much each point you spend gives: S = 100%, A = 80%, B = 60%, C = 45%, D = 30%. You get 10 points every level.</p>
   <div class="row"><button class="btn" data-a="create">Begin the adventure</button></div>`}
 
@@ -502,20 +540,28 @@ function vCompany(){const me=hero(S.me);
   <h2>Backup</h2><div class="card sm">Your progress is saved in this browser on this device only. Copy your save code now and then — it lets you restore your company or move it to another device.<div class="row"><button class="btn ghost sm" data-a="exp">Copy save code</button><button class="btn ghost sm" data-a="imp">Load a save code</button><button class="btn ghost sm" data-a="guide">How to play</button><button class="btn ghost sm" data-a="patch">Patch notes</button></div><p class="sm mut" style="margin:8px 0 0">Version ${VER}</p></div>
   <p style="margin-top:28px"><button class="btn ghost" data-a="reset">${UI.cf==='reset'?'Tap again to erase your save':'Start over'}</button></p>`}
 
-function recCard(r,i){const h=r.h,s=stats(h),hiredToday=S.hired===S.day,fs=favState(r.fav),locked=r.req>rank()&&!fs.done;
-  return `<div class="rec" style="${r.sold?'opacity:.4':''}">${hav(h,42)}<b>${esc(h.name)}</b><span class="hs">Lv ${h.lvl} ${CL[h.cls].n} · ${h.g==='F'?'Female':'Male'} · ${BDN[h.g][h.bd||'a']}</span><span class="hs">Trait: ${h.tr.map(t=>TRN[t]).join(' + ')} (${h.tr.map(t=>'+'+(5/h.tr.length)+'% '+STN[t]).join(', ')})</span><span class="hs">${TM[h.tmp].n} · loyalty ${h.loy}% · power ${power(s)}</span>${h.bio?`<span class="sm mut">${esc(h.bio)}</span>`:''}
+function recCard(r,i){const h=r.h,s=stats(h),fs=favState(r.fav),locked=r.req>rank()&&!fs.done;
+  return `<div class="rec" style="${r.sold?'opacity:.4':''}">${hav(h,42)}<b>${esc(h.name)}</b><span class="hs">Lv ${h.lvl} ${CL[h.cls].n} · ${h.g==='F'?'Female':'Male'} · ${BDN[h.g][h.bd||'a']}</span><span class="hs">Trait: ${h.tr.map(t=>TRN[t]).join(' + ')} (${h.tr.map(t=>'+'+(5/h.tr.length)+'% '+STN[t]).join(', ')})</span><span class="hs">${TM[h.tmp].n} · loyalty ${h.loy}% · power ${power(s)}</span>${h.bio?`<span class="sm mut">${esc(h.bio)}</span>`:''}${r.sk&&!r.sold?`<span class="sm" style="color:var(--grn)">Answered your notice · waits ${r.until-S.day} more day(s)</span>`:''}
   ${r.req>rank()?`<span class="sm" style="color:${fs.done?'var(--grn)':'var(--gold)'}">Expects a ${RK[r.req][1]} company${r.fav?` — or earn their respect: ${fs.txt}`:''}</span><span class="sm mut">Will wait ${r.until-S.day} more day(s).</span>`:''}
-  <div class="row" style="margin-top:6px"><button class="btn ghost sm" data-a="peek" data-i="${i}">Details</button><button class="btn sm" data-a="hire" data-i="${i}" ${r.sold||hiredToday||locked?'disabled':''}>${r.sold?'Hired':locked?'Not yet':'Hire · '+price(h)+' g'}</button></div></div>`}
+  <div class="row" style="margin-top:6px"><button class="btn ghost sm" data-a="peek" data-i="${i}">Details</button><button class="btn sm" data-a="hire" data-i="${i}" ${r.sold||locked?'disabled':''}>${r.sold?'Hired':locked?'Not yet':'Hire · '+price(h)+' g'}</button></div></div>`}
 function legCard(pt){const l=LEGK[pt.k],st=S.leg[l.k],fs=favState(st.fav),gap=gapLine(l.cls),lv=legLevel(),cost=Math.round((60+50*lv)*1.5);
   return `<div class="card" style="border-color:var(--gold);margin-top:10px"><div style="display:flex;gap:12px;align-items:center">${av(CL[l.cls].w,CL[l.cls].col,56)}<div><b style="font-family:Cinzel,serif;font-size:18px;color:var(--gold)">${esc(l.name)}</b><br><span class="sm">${esc(l.title)} · Legendary ${CL[l.cls].n} · ${l.g==='F'?'Female':'Male'} · ${TM[l.tmp].n}</span></div></div>
   <p class="sm mut" style="margin:8px 0">${esc(l.bio)}</p><p style="margin:0 0 8px">“${esc(gap?gap+' ':'')}${esc(l.line)}”</p>
-  <p class="sm" style="margin:0">Their condition: <b style="color:${fs.done?'var(--grn)':'var(--gold)'}">${fs.txt}${fs.done?' ✓':''}</b><br>Joins at level ${lv} with +8% to every stat (legendary). Leaves in ${pt.until-S.day} day(s), but may return.</p>
+  <p class="sm" style="margin:0">Their condition: <b style="color:${fs.done?'var(--grn)':'var(--gold)'}">${fs.txt}${fs.done?' ✓':''}</b><br>Joins at level ${lv} with +5% to every stat and a signature passive: <b>${LSP[l.k].n}</b> (${esc(LSP[l.k].d)}) Leaves in ${pt.until-S.day} day(s), but may return.</p>
   <div class="row"><button class="btn sm" data-a="lhire" data-k="${l.k}" ${fs.done?'':'disabled'}>${fs.done?'Recruit · '+cost+' g':'Condition not met'}</button></div></div>`}
+function seekUI(){const sk=S.seek,f=UI.sk;
+  if(sk)return `<h2>Seek a recruit</h2><div class="card sm" style="border-color:var(--grn)">Your notice is up: looking for <b>${skDesc(sk.f)}</b>.<br>${skFee(sk.f)} g a day · ${Math.round(skCh(sk.f)*100)}% chance each day someone answers · posted on day ${sk.d}${sk.paid?` · ${sk.paid} g paid so far`:''}.<div class="row"><button class="btn ghost sm" data-a="skcancel">Take the notice down</button></div></div>`;
+  const opt=(k,list,lab)=>`<select data-a="sk" data-k="${k}" style="min-height:44px;border-radius:10px;background:var(--pan);color:var(--ink);border:1px solid var(--line);padding:0 8px;font-size:15px;flex:1;min-width:130px"${k==='bd'&&!f.g?' disabled':''}><option value="">${lab}</option>${list.map(([v,t])=>`<option value="${v}"${f[k]===v?' selected':''}>${t}</option>`).join('')}</select>`;
+  const trs=f.cls?traitPool(f.cls):ST,n=skN(f);
+  return `<h2>Seek a recruit</h2><p class="sm mut" style="margin-top:-4px">Post a notice for the kind of recruit you want. Each thing you ask for raises the daily fee and lowers the daily chance; higher renown brings answers faster. The fee is paid each night until someone answers or you take it down.</p>
+  <div class="card"><div class="row" style="flex-wrap:wrap;gap:6px">${opt('cls',CLS.map(c=>[c,CL[c].n]),'Any class')}${opt('g',[['M','Male'],['F','Female']],'Any gender')}${opt('bd',f.g?['a','b','c'].map(b=>[b,BDN[f.g][b]+' ('+BD[f.g][b].map(k=>STN[k]).join(' + ')+')']):[],f.g?'Any build':'Build (pick a gender first)')}${opt('tr',trs.map(t=>[t,TRN[t]+' (+5% '+STN[t]+')']),'Any trait')}</div>
+  <p class="sm" style="margin:8px 0 0">${n?`Looking for <b>${skDesc(f)}</b>: <b style="color:var(--gold)">${skFee(f)} g a day</b>, ${Math.round(skCh(f)*100)}% chance each day (${RK[rank()][1]} company).`:'Choose at least one thing to look for.'}</p>
+  <div class="row"><button class="btn sm" data-a="skpost" ${n?'':'disabled'}>Post the notice</button></div></div>`}
 function vTavern(){const rk=rank();
   return `<section class="tav"><h2>The Gilded Tankard</h2><p class="mut" style="margin:0">Your company is ${rankTxt()}</p><p class="sm mut" style="margin:6px 0 0">Renown grows with victories, conquests, town requests and bringing recruits home alive. It drops when recruits fall or an expedition is wiped out.</p></section>
-  ${(S.relv||[]).length?`<h2>Familiar faces</h2>${S.relv.map((v,i)=>{const h=v.h,o=hero(v.of);return `<div class="card" style="margin-top:10px"><div style="display:flex;gap:12px;align-items:center">${hav(h,48)}<div><b>${esc(h.name)}</b><br><span class="sm">Lv ${h.lvl} ${CL[h.cls].n} · ${h.g==='F'?'Female':'Male'} · ${TM[h.tmp].n}</span><br><span class="sm" style="color:var(--gold)">${RELT[v.k].lab(esc(o.name),h)}</span></div></div><p style="margin:8px 0">“${esc(RELT[v.k].say(o.name))}”</p><p class="sm mut" style="margin:0">They start ${RELT[v.k].b>0?'close to':'at odds with'} ${esc(o.name)} (bond ${RELT[v.k].b}). They came to you, so hiring them doesn't use today's hire. Leaves in ${v.until-S.day} day(s).</p><div class="row"><button class="btn ghost sm" data-a="rpeek" data-i="${i}">Details</button><button class="btn sm" data-a="rhire" data-i="${i}">Hire · ${price(h)} g</button></div></div>`}).join('')}`:''}
-  ${S.pet.length?`<h2>Seeking you out</h2>${S.pet.map(legCard).join('')}`:`<p class="note">${rk<1?'Legendary heroes only seek out companies that are at least Known.':'No legend is in the tavern tonight. The higher your renown, the more often they come.'}</p>`}
-  <h2>Tonight's recruits</h2>${S.hired===S.day?'<p class="note" style="margin-top:0">You\'ve hired someone today. Come back tomorrow.</p>':''}
+  ${(S.relv||[]).length?`<h2>Familiar faces</h2>${S.relv.map((v,i)=>{const h=v.h,o=hero(v.of);return `<div class="card" style="margin-top:10px"><div style="display:flex;gap:12px;align-items:center">${hav(h,48)}<div><b>${esc(h.name)}</b><br><span class="sm">Lv ${h.lvl} ${CL[h.cls].n} · ${h.g==='F'?'Female':'Male'} · ${TM[h.tmp].n}</span><br><span class="sm" style="color:var(--gold)">${RELT[v.k].lab(esc(o.name),h)}</span></div></div><p style="margin:8px 0">“${esc(RELT[v.k].say(o.name))}”</p><p class="sm mut" style="margin:0">They start ${RELT[v.k].b>0?'close to':'at odds with'} ${esc(o.name)} (bond ${RELT[v.k].b}). They came to you. Leaves in ${v.until-S.day} day(s).</p><div class="row"><button class="btn ghost sm" data-a="rpeek" data-i="${i}">Details</button><button class="btn sm" data-a="rhire" data-i="${i}">Hire · ${price(h)} g</button></div></div>`}).join('')}`:''}
+  ${S.pet.length?`<h2>Seeking you out</h2>${S.pet.map(legCard).join('')}`:`<p class="note">${rk<2||S.day<15?'Legendary heroes only seek out companies that are at least Respected, and never before day 15.':'No legend is in the tavern tonight. The higher your renown, the more often they come.'}</p>`}
+  ${seekUI()}<h2>Tonight's recruits</h2><p class="sm mut" style="margin-top:-4px">Hire as many as you can afford (up to 25 heroes).</p>
   <div class="grid">${S.tav.map(recCard).join('')}</div>
   <h2>Notice board</h2><p class="sm mut" style="margin-top:-4px">Townsfolk post requests here. Accept up to 3 at a time. Completing them earns gold and renown.</p>
   ${S.reqs.length?`<div class="list">${S.reqs.map(q=>{const st=reqState(q);return `<div class="it" style="--rc:var(--gold)"><div><b>${esc(q.who[0].toUpperCase()+q.who.slice(1))}</b> ${q.ti!=null?`<span class="tagt" style="color:${['var(--grn)','var(--gold)','var(--red)'][q.ti]}">${['Easy','Medium','Hard'][q.ti]}</span>`:''}<span class="sm">${q.txt}<br>${st.txt} · Reward: ${q.g?q.g+' g, ':''}${q.rn} renown</span></div><div style="display:flex;flex-direction:column;gap:4px"><button class="btn sm" data-a="qdone" data-id="${q.id}" ${st.done?'':'disabled'}>${q.t==='deliver'?'Hand over':q.t==='fund'?'Donate':'Claim'}</button><button class="btn ghost sm" data-a="qdrop" data-id="${q.id}">Drop</button></div></div>`}).join('')}</div>`:''}
@@ -641,9 +687,9 @@ const mcost=(m,h)=>Math.round(m.c*(1+.08*((h?h.lvl:1)-1)));
 function heroSheet(h,view){
   const c=CL[h.cls],s=stats(h),field=inField(h.id),canPts=h.free>0&&!view;
   const mates=S.heroes.filter(x=>x.id!==h.id).map(x=>({x,v:bond(h.id,x.id)})).filter(o=>Math.abs(o.v)>=25||S.bonds[bk(h.id,o.x.id)]!==undefined).sort((a,b)=>b.v-a.v).slice(0,6);
-  return `<div class="mh">${hav(h,64)}<div style="flex:1"><h3>${esc(h.name)}${h.main?' <i class="you">You</i>':''}</h3>${h.legend?`<p class="sm" style="margin:2px 0;color:#c9a6ff">${esc(LEGK[h.legend].title)} · Legendary (+8% all stats)</p>`:''}<p class="mut sm" style="margin:2px 0 6px">Lv ${h.lvl} ${c.n} · ${c.role} · ${h.g==='F'?'Female':'Male'} · Power ${power(s)}</p><div class="bar xp"><i style="width:${h.xp/need(h.lvl)*100}%"></i></div><span class="sm mut">XP ${h.xp}/${need(h.lvl)}</span></div></div>
+  return `<div class="mh">${hav(h,64)}<div style="flex:1"><h3>${esc(h.name)}${h.main?' <i class="you">You</i>':''}</h3>${h.legend?`<p class="sm" style="margin:2px 0;color:#c9a6ff">${esc(LEGK[h.legend].title)} · Legendary (+5% all stats)</p><p class="sm" style="margin:2px 0">Signature: <b>${LSP[h.legend].n}</b> — ${esc(LSP[h.legend].d)}</p>`:''}<p class="mut sm" style="margin:2px 0 6px">Lv ${h.lvl} ${c.n} · ${c.role} · ${h.g==='F'?'Female':'Male'} · Power ${power(s)}</p><div class="bar xp"><i style="width:${h.xp/need(h.lvl)*100}%"></i></div><span class="sm mut">XP ${h.xp}/${need(h.lvl)}</span></div></div>
   ${h.legend?`<p class="sm mut" style="margin:0 0 8px">${esc(LEGK[h.legend].bio)}</p>`:h.bio?`<p class="sm mut" style="margin:0 0 8px">${esc(h.bio)}</p>`:''}${!h.main?`<p class="sm" style="margin:0 0 8px">${rankOf(h)} · merit ${Math.round(h.merit||0)}${S.est&&S.rooms&&S.rooms[h.id]?` · ${ROOMN[S.rooms[h.id]]}`:''}${h.amb?` · Ambition: <b>${AMB[h.amb][0]}</b> — ${AMB[h.amb][1]}; when idle they ${AMB[h.amb][2]}.`:''}</p>`:''}${S.heroes.filter(o=>o.id!==h.id&&pairOf(h.id,o.id)).map(o=>{const pp=pairOf(h.id,o.id);return `<p class="sm" style="margin:0 0 6px;color:${pp.t==='riv'?'var(--red)':pp.t==='sw'?'#ffb4c8':'var(--gold)'}">${PAIR[pp.t][0]} with ${esc(o.name)}${pp.t==='men'?(pp.m===h.id?' (teacher)':' (student)'):''}</p>`}).join('')}${(h.tt||{}).unb||(h.tt||{}).surv?`<p class="sm" style="margin:0 0 8px;color:#c9a6ff">${(h.tt||{}).unb?'Unbroken':'Survivor'} — ${h.lvl-(h.hl??h.lvl)} levels survived under your banner.</p>`:!h.main?`<p class="sm mut" style="margin:0 0 8px">Joined at level ${h.hl??h.lvl} · ${h.lvl-(h.hl??h.lvl)} levels survived so far.</p>`:''}${h.rel&&hero(h.rel.of)?`<p class="sm" style="margin:0 0 8px;color:var(--gold)">${RELT[h.rel.k].lab(esc(hero(h.rel.of).name),h)}</p>`:''}${h.main?'':`<div class="note"><b>${TM[h.tmp].n}</b> — ${TM[h.tmp].d}<div class="bar lo" style="margin:6px 0 2px"><i style="width:${h.loy}%"></i></div><span class="sm">Loyalty ${Math.round(h.loy)}%${h.loy<25?' — may refuse orders when you are not with them':''}</span><br><span class="sm">Trait: ${h.tr.map(t=>TRN[t]).join(' + ')} (${h.tr.map(t=>'+'+(5/h.tr.length)+'% '+STN[t]).join(', ')})</span></div>`}
-  <p class="sm mut" style="margin:10px 0 6px">${gTxt(h)}</p>
+  <p class="sm mut" style="margin:10px 0 6px">${gTxt(h)}</p><p class="sm" style="margin:0 0 6px">Class passive: <b style="color:var(--gold)">${PAS[h.cls].n}</b> — ${PAS[h.cls].d}</p>
   ${canPts?`<div class="note" style="border:1px solid var(--gold)"><b style="color:var(--gold)">${h.free} points to spend.</b> Tap + on a stat. <button class="btn ghost sm" data-a="autopts" data-id="${h.id}" style="margin-left:6px">Auto-spend</button></div>`:''}
   <div class="stats" style="margin-top:8px">${ST.map(k=>`<div><span class="gr">${grade(h,k)}</span><b>${s[k]}</b><span>${STN[k]} · ${h.pts[k]||0} pts</span>${canPts?`<button data-a="pt" data-id="${h.id}" data-k="${k}" aria-label="Add a point to ${STN[k]}">+</button>`:''}</div>`).join('')}${SEC.map(k=>`<div><span class="gr">${sgrade(h.cls,k)}</span><b>${k==='sup'?'+':''}${s[k]}%</b><span>${STN[k]}</span></div>`).join('')}</div>
   ${canPts?`<p class="sm mut">Each point: ${ST.map(k=>`${STN[k]} +${Math.round(perPt(h,k)*10)/10}`).join(' · ')}</p>`:''}
@@ -741,17 +787,22 @@ const scoutDays=h=>Math.max(1,(h.cls==='rogue'||h.cls==='archer'?1:2)-((S.est&&S
 const TASKS={auto:'Their own choice (follows their ambition)',train:'Train (5% XP, 10% with a Training Yard)',xp:'Odd job for experience (15% XP)',gold:'Odd job for gold'};
 const stL=(z,st)=>z.tower?2+Math.floor((st-1)*.56):z.endless?z.lvl+(st-1):z.lvl+Math.floor((st-1)*.6);
 const MUL={atk:1,def:1,sat:1,sdf:1,spd:1};
-function S_(u,k){let v=u.s[k];const fx=u.fx.filter(f=>f.k===k),add=fx.reduce((a,f)=>a+f.v,0),fl=fx.reduce((a,f)=>a+(f.f||0),0);return MUL[k]?Math.max(v*.1,v*(1+add)+fl):v+add*100}
+function S_(u,k){let v=u.s[k];const fx=u.fx.filter(f=>f.k===k),add=fx.reduce((a,f)=>a+f.v,0),fl=fx.reduce((a,f)=>a+(f.f||0),0);let r=MUL[k]?Math.max(v*.1,v*(1+add)+fl):v+add*100;
+  if(!u.side){if(u.cls==='paladin'&&u.tn&&(k==='def'||k==='sdf'))r*=1+Math.min(7,u.tn)/100;else if(u.cls==='mage'&&u.af&&k==='sat')r*=1+u.af/100;else if(k==='crit'&&u.de)r+=u.de}return r}
 const nm=u=>`<b class="${u.side?'e':'h'}">${esc(dn(u))}</b>`;
 function mkHU(h,p){const r=p.run,s=stats(h,{bond:bondBonus(h.id,p.mem),bl:r.bl}),w=item(h.gear.weapon);
-  return{side:0,id:h.id,h,name:h.name,cls:h.cls,s,max:s.hp,hp:r.down[h.id]?0:Math.min(r.hp[h.id],s.hp),sta:Math.min(r.sta[h.id],s.sta),ene:Math.min(r.ene[h.id],s.ene),fx:[],shield:0,taunt:0,grit:!!(w&&w.grit),moves:h.mv.map(i=>CL[h.cls].mv[i]),main:h.main,row:rowOf(p,h.id),rcrit:p.mem.some(m=>m!==h.id&&pairOf(h.id,m)?.t==='riv')?5:0}}
+  return{side:0,id:h.id,h,name:h.name,cls:h.cls,s,max:s.hp,hp:r.down[h.id]?0:Math.min(r.hp[h.id],s.hp),sta:Math.min(r.sta[h.id],s.sta),ene:Math.min(r.ene[h.id],s.ene),fx:[],shield:0,taunt:0,grit:!!(w&&w.grit),moves:h.mv.map(i=>CL[h.cls].mv[i]),main:h.main,lg:h.legend||null,row:rowOf(p,h.id),rcrit:p.mem.some(m=>m!==h.id&&pairOf(h.id,m)?.t==='riv')?5:0}}
 function mkEU(f,L,boss,ps=4){const a=(58+18*(L-1))*f[3]*(boss?1.12:1);
   const s={hp:Math.round((580+185*(L-1))*f[2]*(boss?1.2+.25*Math.min(5,ps):1)),atk:Math.round(a),sat:Math.round(a),def:Math.round((38+10*(L-1))*f[4]),sdf:Math.round((38+10*(L-1))*f[5]),spd:Math.round(f[6]+(L-1)*.7),crit:5,cd:150,ls:0};
   return{side:1,boss,cnt0:1,alive:1,name:f[0],dt:f[1],role:f[8],amb:f[8]==='A',s,max:s.hp,hp:s.hp,bar:60,bmax:100,mv:EM[f[7]],fx:[],shield:0,taunt:0,row:'F'}}
 function addFx(u,list,mul=1,from=null){for(const[k,v0,n]of list){if(from){const f=Math.round(v0*from[k]*mul),e=u.fx.find(x=>x.k===k&&x.f);if(e){e.f=Math.max(e.f,f);e.n=Math.max(e.n,n)}else u.fx.push({k,v:0,f,n});continue}const v=v0*mul,e=u.fx.find(f=>f.k===k&&!f.f&&Math.sign(f.v)===Math.sign(v));if(e){e.v=Math.sign(v)*Math.max(Math.abs(e.v),Math.abs(v));e.n=Math.max(e.n,n)}else u.fx.push({k,v,n})}}
 const healPow=u=>u.cls==='paladin'?S_(u,'sdf'):S_(u,'sat');
 const supM=u=>u.side?1:1+(u.s.sup||0)/100;
-function tick(u){for(const f of u.fx)f.n--;u.fx=u.fx.filter(f=>f.n>0);if(u.taunt>0)u.taunt--}
+function tick(u){for(const f of u.fx)f.n--;u.fx=u.fx.filter(f=>f.n>0);if(u.taunt>0)u.taunt--;
+  if(u.side)return;u.tn=(u.tn||0)+1;if(u.cls==='archer'){u.de=u.wh?0:Math.min(10,(u.de||0)+2);u.wh=0}
+  if(u.lg==='aldous'){let t=0;for(const a of live(B.H))t+=hpHeal(a,a.max*.02,1);if(t)B.log.push(`${nm(u)}'s Roadside Grace mends the party for ${t}`)}}
+const hcrit=u=>!u.side&&Math.random()*100<S_(u,'crit')?1+(u.s.cd-100)/200:1;
+const mercy=(u,t)=>!u.side&&u.cls==='cleric'&&t.hp/t.max<.3?1.25:1;
 function hpHeal(u,amt,quiet){amt=Math.round(Math.min(amt,u.max-u.hp));if(amt<=0||u.hp<=0)return 0;u.hp+=amt;if(!quiet){u.fxt='+'+amt;u.fxc='heal'}return amt}
 function damage(a,t,o){
   if(t.hp<=0)return 0;
@@ -762,14 +813,23 @@ function damage(a,t,o){
   else if(ty==='S'){A=S_(a,'sat')*(1+(b.sat||0));D=S_(t,'sdf')}
   else{A=(S_(a,'atk')*(1+(b.atk||0))+S_(a,'sat')*(1+(b.sat||0)))/2;D=Math.min(S_(t,'def'),S_(t,'sdf'))}
   let raw=2.2*A*(o.m||1)*A/(A+D)*R(.92,1.08)*(a.side===1&&a.cnt0>1?pm(a.alive):1)*(o.aoe&&(t.side===0||B.z.smart)?ROWM[t.row||'F']:1)*(a.side===0&&MELEE[a.cls]?MPENC[a.cls][a.row||'F']:1);
-  const crit=Math.random()*100<S_(a,'crit')+(o.cr||0)+(a.rcrit||0);if(crit)raw*=(a.s.cd+(o.cdb||0))/100;
+  if(a.lg==='kestrel'&&t.hp<t.max*.5)raw*=1.1;if(a.lg==='orrin'&&o.aoe)raw*=1.15;if(a.lg==='grumm'&&t.boss)raw*=1.15;
+  if(t.side===0&&t.row!=='F'&&B.H.some(x=>x.lg==='brannoc'&&x.hp>0&&x.row==='F'))raw*=.95;
+  let crit=Math.random()*100<S_(a,'crit')+(o.cr||0)+(a.rcrit||0);
+  if(a.side===0){if(a.cls==='rogue'&&!a.ambd){a.ambd=1;crit=true}if(a.nk){a.nk=0;crit=true}}
+  if(crit)raw*=(a.s.cd+(o.cdb||0))/100;
   raw=Math.max(1,Math.round(raw));let ab=0;
+  if(t.side===0&&t.cls==='warrior'&&!t.uny&&t.hp-Math.max(0,raw-t.shield)<t.max*.2){t.uny=1;t.shield+=Math.round(t.max*.15);B.log.push(`${nm(t)} is <b>Unyielding</b> and braces behind a shield`)}
   if(t.shield>0){ab=Math.min(t.shield,raw);t.shield-=ab;raw-=ab}
+  if(t.side===0&&raw>=t.hp&&!B.vig&&B.H.some(x=>x.lg==='seraphine'&&x.hp>0)){B.vig=1;raw=t.hp-1;B.log.push(`<b class="h">Last Vigil</b>: Seraphine's oath keeps ${nm(t)} standing`)}
+  if(t.side===0)t.wh=1;
   t.hp=Math.max(0,t.hp-raw);t.fxt=raw?'-'+raw:'Blocked';t.fxc=crit?'crit':'';t.hit=1;
-  const ls=S_(a,'ls')+(o.ls||0);if(ls>0&&raw>0)hpHeal(a,raw*ls/100,1);
+  let ls=S_(a,'ls')+(o.ls||0);if(a.side===0&&a.cls==='berserker'){const q=a.hp/a.max;ls+=q<.25?10:q<.5?6:q<.7?3:0}
+  if(ls>0&&raw>0){hpHeal(a,raw*ls/100,1);if(a.lg==='morwenna'){const w=live(B.H).filter(x=>x!==a&&x.hp<x.max);if(w.length)hpHeal(w.reduce((x,y)=>y.hp/y.max<x.hp/x.max?y:x),raw*ls/200,1)}}
   B.log.push(`${nm(a)} ${o.verb||'hits'} ${nm(t)} for <b>${raw}</b> <span class="t${ty}">${TN[ty].toLowerCase()}</span>${crit?' <i class="crit">CRIT</i>':''}${ab?` (${ab} blocked)`:''}${t.hp<=0?` — ${esc(t.name)} ${t.side?'is defeated':t.main?'is downed':'falls'}!`:''}`);
   if(a.side===0&&B.st[a.id])B.st[a.id].dmg+=raw;if(t.side===0&&B.st[t.id])B.st[t.id].took+=raw;
   if(t.hp<=0&&t.side===0){B.falls.push(t.id);B.cause=B.cause||{};B.cause[t.id]={by:dn(a),mv:o.mvn||'an attack',row:t.row}}
+  if(t.side===1&&t.hp<=0){for(const x of live(B.H))if(x.cls==='necromancer'){hpHeal(x,x.max*.03,1);x.ene=Math.min(x.s.ene,x.ene+Math.round(x.s.ene*.05))}if(a.lg==='vesper')a.nk=1}
   if(t.side===1){const al=t.hp<=0?0:Math.ceil(t.cnt0*t.hp/t.max),k=t.alive-al;if(k>0){S.kills[t.name]=(S.kills[t.name]||0)+k;B.kills=(B.kills||0)+k;if(a.side===0){const hh=hero(a.id);if(hh)hh.kd=(hh.kd||0)+k}}t.alive=al}
   return raw}
 function reach(u){const foes=live(u.side?B.H:B.E);if(u.side||!MELEE[u.cls]||u.cls==='rogue')return foes;for(const r of['F','M','B']){const x=foes.filter(f=>f.row===r);if(x.length)return x}return foes}
@@ -783,15 +843,15 @@ function pay(u,m){if(u.side){u.bar-=m.c;return}const c=mcost(m,u.h);if(m.t!=='S'
 function needT(m){if(m.hit&&!m.hit.aoe&&!m.hit.low)return'foe';if(m.foe&&!m.foe.aoe)return'foe';if(m.one)return'ally';return null}
 function doMove(u,m,tg){
   const foes=live(u.side?B.H:B.E),allies=live(u.side?B.E:B.H);if(!foes.length)return;
-  pay(u,m);const ty=m.t||u.dt;if(!u.side&&B.st[u.id])B.st[u.id].mv[m.n]=(B.st[u.id].mv[m.n]||0)+1;
+  pay(u,m);const ty=m.t||u.dt;if(!u.side&&u.cls==='mage'&&(ty==='S'||ty==='G'))u.af=Math.min(15,(u.af||0)+3);if(!u.side&&B.st[u.id])B.st[u.id].mv[m.n]=(B.st[u.id].mv[m.n]||0)+1;
   B.log.push(`${nm(u)} uses <b class="t${ty}">${m.n}</b>`);
   const rc=u.side?foes:reach(u);
   if(m.hit){const ts=m.hit.aoe?foes:m.hit.low?[foes.reduce((a,b)=>b.hp<a.hp?b:a)]:[tg&&tg.hp>0&&(u.side||rc.includes(tg))?tg:(u.side?eTarget(u):rc[0])];
     for(const t of ts){damage(u,t,{...m.hit,t:ty,verb:'hits',mvn:m.n});if(m.deb&&t.hp>0)addFx(t,m.deb,supM(u))}}
   if(m.foe){const ts=m.foe.aoe?foes:[tg&&tg.hp>0?tg:(u.side?eTarget(u):foes[0])];for(const t of ts){addFx(t,m.foe.deb,supM(u));t.fxt='▼';t.fxc='miss'}}
   if(m.self){if(m.self.fx)addFx(u,m.self.fx);if(m.self.taunt)u.taunt=m.self.taunt;if(m.self.shield)u.shield+=Math.round(m.self.shield*(ty==='S'?S_(u,'sdf'):ty==='P'?S_(u,'def'):Math.max(S_(u,'def'),S_(u,'sdf')))*2);if(m.self.pheal){const n=hpHeal(u,u.max*m.self.pheal);B.log.push(`${nm(u)} recovers ${n} HP`)}}
-  if(m.party){const pal=!u.side&&u.cls==='paladin',src=pal?{def:S_(u,'def')*.5,sdf:S_(u,'sdf')*.5}:null;for(const a of allies){if(m.party.fx){if(pal&&m.party.fx.every(x=>x[0]==='def'||x[0]==='sdf'))addFx(a,m.party.fx,supM(u),src);else addFx(a,m.party.fx,supM(u))}if(m.party.shield)a.shield+=Math.round(m.party.shield*S_(u,ty==='S'?'sdf':'def')*2*supM(u));if(m.party.heal){const n=hpHeal(a,m.party.heal*healPow(u)*3*supM(u));if(!u.side&&B.st[u.id])B.st[u.id].heal+=n;if(n&&a!==u&&!u.side)B.heals.push([u.id,a.id])}}if(m.party.heal)B.log.push(`${nm(u)} heals the party`)}
-  if(m.one){const t=tg&&tg.hp>0&&tg.side===u.side?tg:allies.reduce((a,b)=>b.hp/b.max<a.hp/a.max?b:a);const n=hpHeal(t,m.one.heal*healPow(u)*3*supM(u));if(!u.side&&B.st[u.id])B.st[u.id].heal+=n;B.log.push(`${nm(u)} heals ${nm(t)} for <b>${n}</b>`);if(t!==u&&!u.side&&n)B.heals.push([u.id,t.id])}
+  if(m.party){const pal=!u.side&&u.cls==='paladin',src=pal?{def:S_(u,'def')*.5,sdf:S_(u,'sdf')*.5}:null,hc=m.party.heal?hcrit(u):1;for(const a of allies){if(m.party.fx){if(pal&&m.party.fx.every(x=>x[0]==='def'||x[0]==='sdf'))addFx(a,m.party.fx,supM(u),src);else addFx(a,m.party.fx,supM(u))}if(m.party.shield)a.shield+=Math.round(m.party.shield*S_(u,ty==='S'?'sdf':'def')*2*supM(u));if(m.party.heal){const n=hpHeal(a,m.party.heal*healPow(u)*3*supM(u)*hc*mercy(u,a));if(!u.side&&B.st[u.id])B.st[u.id].heal+=n;if(n&&a!==u&&!u.side)B.heals.push([u.id,a.id])}}if(m.party.heal)B.log.push(`${nm(u)} heals the party${hc>1?' <i class="crit">CRIT</i>':''}`)}
+  if(m.one){const t=tg&&tg.hp>0&&tg.side===u.side?tg:allies.reduce((a,b)=>b.hp/b.max<a.hp/a.max?b:a);const hc=hcrit(u),n=hpHeal(t,m.one.heal*healPow(u)*3*supM(u)*hc*mercy(u,t));if(!u.side&&B.st[u.id])B.st[u.id].heal+=n;B.log.push(`${nm(u)} heals ${nm(t)} for <b>${n}</b>${hc>1?' <i class="crit">CRIT</i>':''}`);if(t!==u&&!u.side&&n)B.heals.push([u.id,t.id])}
 }
 function basic(u,tg){const foes=live(u.side?B.H:B.E);if(!foes.length)return;
   let t=tg&&tg.hp>0&&tg.side!==u.side?tg:null;if(t&&!u.side&&!reach(u).includes(t))t=null;
@@ -984,7 +1044,12 @@ async function endDay(){
   for(const h of unpaid){loyAdd(h,-5)}
   for(const h of S.heroes)if(!h.main){if(h.lrk==null)h.lrk=rankOf(h);loyAdd(h,h.tmp==='devoted'?1:h.tmp==='wary'?(h.loy<50?.5:2):h.tmp==='proud'?.4:.7)}
   S.day++;S.hired=0;refreshTavern();
-  const news=[];petitions(news);
+  const news=[];
+  if(S.seek){const f=S.seek.f,fee=skFee(f);if(S.gold<fee){news.push(`You couldn't pay the ${fee} g fee, so your notice for ${skDesc(f)} was taken down.`);S.seek=null}
+    else{S.gold-=fee;S.seek.paid+=fee;if(Math.random()<skCh(f)){const top=[...S.heroes].sort((a,b)=>b.lvl-a.lvl).slice(0,4),lv=Math.max(1,Math.round(top.reduce((a,h)=>a+h.lvl,0)/top.length)+RI(-1,1)),h=mkRecruit(lv,f);
+      S.tav.push({h,sold:0,req:0,until:S.day+3,sk:1});news.push(`<b style="color:var(--grn)">${esc(h.name)}</b> saw your notice and asked to join${rank()>=2?', drawn by your company\'s name':''}: a level ${h.lvl} ${CL[h.cls].n}. They will wait at the tavern for 3 days. (Fee today: ${fee} g.)`);S.seek=null}
+      else news.push(`Nobody answered your notice for ${skDesc(f)} yet (fee: ${fee} g).`)}}
+  petitions(news);
   S.disp=(S.disp||[]).filter(m=>m.exp>S.day);while(S.disp.length<4)S.disp.push(mkDisp());
   checkTitles(news);
   S.relv=(S.relv||[]).filter(v=>{if(v.until<=S.day){news.push(`${esc(v.h.name)} left the tavern.`);return false}return hero(v.of)});
@@ -997,8 +1062,9 @@ async function endDay(){
   ${news.length?`<h4>At the tavern</h4>${news.map(x=>`<p>${x}</p>`).join('')}`:''}<h4>${S.est?'Night at the estate':'Night at the tavern'}</h4><p>${home.length} hero(es) stayed home. ${S.est?`Estate expenses: <b style="color:var(--gold)">${cost} g</b>.`:`Lodging: <b style="color:var(--gold)">${cost} g</b>.`}${jobs?` Odd jobs earned <b style="color:var(--gold)">${jobs} g</b>.`:''}${unpaid.length?` <b style="color:var(--red)">Couldn't pay for ${unpaid.map(h=>esc(h.name)).join(', ')}</b> — loyalty −5%.`:''}</p>${train.map(x=>`<p>${x}</p>`).join('')}
   <p class="sm mut">Renown: ${rankTxt()}</p><div class="row"><button class="btn" data-a="close">Day ${S.day} begins</button></div></div>`)}
 
-const VER='0.11.1';
+const VER='0.12.0';
 const PATCHES=[
+{v:'0.12.0',d:'19 Dec 2026',n:['New hero creation screen: class cards show only the 8 main grades. Tap a class to see its role, what it is good for, its passive, level-1 stats, how much each point adds, and its crit, crit damage, life steal and Support.','Every class has a passive: Warrior Unyielding (one emergency shield per battle), Paladin Steadfast (+1% DEF and SP.DEF per turn, up to 7%), Berserker Bloodlust (more life steal at low HP), Archer Deadeye (crit builds while not hit), Rogue Ambush (first hit always crits), Mage Arcane Flow (SP.ATK builds with each spell), Cleric Mercy (stronger heals on badly hurt allies), Necromancer Soul Harvest (recovers when enemies fall).','Heals can now crit, using the healer\'s crit chance, for half the crit damage bonus.','New recruits only roll traits that help their class. Existing heroes keep their traits.','No more one-hire-per-day limit: hire as many as you can afford.','Seek a recruit: post a notice at the tavern for the class, gender, build and/or trait you want. 20–80 g a day (rising slowly with your level) and a fixed daily chance, better with higher renown.','Legends are harder to win: they only come to Respected companies from day 15, each needs a higher renown rank, and their conditions are about 50% bigger. Their bonus is now +5% to all stats plus a unique signature passive, so a well-trained recruit can come close.']},
 {v:'0.11.1',d:'19 Dec 2026',n:['The HP + SP.ATK build (formerly Battlemage) is now called Invoker (same effect: +10% HP and SP.ATK).']},
 {v:'0.11.0',d:'19 Dec 2026',n:['Every class now has grades for crit chance, crit damage, life steal and a new Support stat (shown on hero sheets). Berserkers get 200% crit damage and 5% life steal; Rogues drop to 150% crit damage; Necromancers have the most life steal; Clerics the most Support.','Support boosts the heals, buffs and debuffs a hero gives. Heals now scale with SP.ATK and Support. Paladins are the exception: their guards and heals scale with their own DEF and SP.DEF, so a sturdy Paladin shields the whole party with its own defences.','Cleric rebalanced: HP C, SP.ATK A, SP.DEF B, Support S.','New gender builds. Men: Vanguard (HP + ATK), Invoker (HP + SP.ATK) or Striker (ATK + SP.ATK). Women: Bulwark (HP + DEF), Warden (HP + SP.DEF) or Guardian (DEF + SP.DEF). Existing heroes were moved to the closest new build; change it with a respec.','Training points: up to 200 per hero (88 per stat, +0.2% each). Earn them with Focused training at home or manuals from the tavern; a reset tonic clears them.','Inseparable and Sweethearts bonds now only form between a man and a woman.']},
 {v:'0.10.0',d:'19 Dec 2026',n:['The memorial (Company tab): every fallen recruit with who struck the final blow, where, on which difficulty, how long they served, what they achieved and a short epitaph — plus a summary of where you have lost people.','The estate (new Estate tab): buy a home for your company instead of paying the tavern each night. One daily household expense; rooms by merit (Grand Suite, Private, Shared, Bunk) lift loyalty; upgrade the house and build a Training Yard, Infirmary, Kitchen, Scout Tower and Trophy Hall.','Merit and company ranks: Recruit, Member, Veteran, Elite, Officer.','Ambitions: Glory, Coin, Rest or Rank. Bench heroes left to themselves now follow their ambition instead of idling.','Special bonds: sworn siblings, mentor and student, rivals — and the occasional pair who become inseparable. Each gives a small bonus together and hits hard if one falls.','Daily life: small moments at home in the day report — sparring, a round of drinks, a gift, an argument.']},
@@ -1039,9 +1105,11 @@ const GUIDE=[
 ['Enemies','Organised enemies fight in rows, so your Warriors, Paladins and Berserkers can only reach the nearest row while Rogues, Archers and casters hit anyone. Swarms have no rows, but bosses always stay at the back. Scout a region first to see each enemy\'s role and move.'],
 ['Speed and dodge','Faster units act first. You also dodge 0.5% of attacks for every point of speed you have over the attacker, up to 20%.'],
 ['Expeditions and days','Each stage takes a day. Between stages pick a small blessing. Each day in the field you can continue, camp (recovers HP, Stamina and Energy by grade) or return home with your loot. If the whole party falls, the loot is lost.'],
-['The tavern','Heroes at the tavern train (5% of a level per day), take odd jobs for gold or XP, or scout regions (Rogues and Archers in 1 day, others 2). Everyone staying pays 5 g + 1 g per level a night. Hire one regular recruit per day; relatives and legends who come to you don\'t count.'],
+['The tavern','Heroes at the tavern train (5% of a level per day), take odd jobs for gold or XP, or scout regions (Rogues and Archers in 1 day, others 2). Everyone staying pays 5 g + 1 g per level a night. Hire as many recruits as you can afford. To find someone specific, post a Seek a recruit notice: choose class, gender, build and/or trait, pay a daily fee, and a match turns up when they see it (the more you ask for, the higher the fee and the lower the daily chance; higher renown makes it likelier).'],
 ['Loyalty and bonds','Recruits have a temperament and a loyalty gauge. They object when things look grim, with reasons for and against. Overruling them costs loyalty (how much depends on temperament). Below 25% they refuse orders unless you lead them in person. Heroes who adventure together grow close (up to +3% stats) or clash (down to −3%).'],
-['Renown','Victories, conquests, town requests and bringing everyone home alive raise renown. Deaths and lost expeditions lower it. Higher ranks bring better recruits, legendary heroes with their own conditions, and more choice at the tavern.'],
+['Class passives','Every class has a passive that is always on: Warrior Unyielding, Paladin Steadfast, Berserker Bloodlust, Archer Deadeye, Rogue Ambush, Mage Arcane Flow, Cleric Mercy, Necromancer Soul Harvest. Each hero sheet explains theirs. Legendary heroes also have a signature passive of their own.'],
+['Critical heals','Heals can crit too, using the healer\'s crit chance. A critical heal gets half the crit damage bonus (150% crit damage heals ×1.25, 200% heals ×1.5).'],
+['Renown','Victories, conquests, town requests and bringing everyone home alive raise renown. Deaths and lost expeditions lower it. Higher ranks bring better recruits, more choice at the tavern and faster answers to your notices. Legendary heroes only come to Respected companies, from day 15 on, and each sets a condition before joining.'],
 ['The estate','Buy an estate (Estate tab) and your heroes live there instead of paying the tavern each night. Rooms go to those with the most merit, earned in battle, on missions and through service. Upgrade the house and add facilities such as a Training Yard or Infirmary.'],
 ['Ambitions and bonds','Every recruit has an ambition — Glory, Coin, Rest or Rank — that decides what they do when left to themselves and what keeps them happy. Over time, special bonds can form: sworn siblings, mentor and student, rivals, and the occasional pair who become inseparable.'],
 ['Saving','Progress is saved on this device. Use Copy save code (Company tab) regularly as a backup, and to move between phone and PC.']];
@@ -1064,7 +1132,7 @@ const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o))));
 const dec=t=>JSON.parse(decodeURIComponent(escape(atob(t.trim()))));
 /* ================= EVENTS ================= */
 function keep(fn){const n=$('#cn')?.value,c=$('#cl')?.value;fn();if($('#cn')){$('#cn').value=n||'';$('#cl').value=c||''}}
-document.addEventListener('change',e=>{const el=e.target;if(el.dataset.a==='dest'){const p=S.parties.find(x=>x.id===el.dataset.p);p.dest=+el.value;if(p.dest>=0){let d=p.diff??0;while(d>0&&!diffOpen(p.dest,d))d--;p.diff=d}render()}if(el.dataset.a==='task'){const h=hero(el.dataset.id);h.task=el.value;h.sp=0;render()}});
+document.addEventListener('change',e=>{const el=e.target;if(el.dataset.a==='dest'){const p=S.parties.find(x=>x.id===el.dataset.p);p.dest=+el.value;if(p.dest>=0){let d=p.diff??0;while(d>0&&!diffOpen(p.dest,d))d--;p.diff=d}render()}if(el.dataset.a==='task'){const h=hero(el.dataset.id);h.task=el.value;h.sp=0;render()}if(el.dataset.a==='sk'){const k=el.dataset.k;UI.sk[k]=el.value;if(k==='g')UI.sk.bd='';if(k==='cls'&&UI.sk.tr&&el.value&&!traitPool(el.value).includes(UI.sk.tr))UI.sk.tr='';keep(render)}});
 document.addEventListener('click',e=>{
   if(e.target.id==='modal'){if(UI.modalWait)return;return close()}
   const el=e.target.closest('[data-a]');if(!el||el.disabled)return;const d=el.dataset,a=d.a;
@@ -1073,7 +1141,7 @@ document.addEventListener('click',e=>{
     case'tab':if(UI.busy)return;UI.tab=d.t;close();render();scrollTo(0,0);break;
     case'g':UI.cr.g=d.v;UI.cr.bd=bestBuild(UI.cr.cls,d.v);keep(render);break;
     case'bd':UI.cr.bd=d.v;keep(render);break;
-    case'cls':UI.cr.cls=d.v;UI.cr.bd=bestBuild(d.v,UI.cr.g);keep(render);break;
+    case'cls':UI.cr.cls=d.v;UI.cr.bd=bestBuild(d.v,UI.cr.g);keep(render);if(innerWidth<760){const x=$('.cdet');if(x)x.scrollIntoView({behavior:'smooth',block:'start'})}break;
     case'create':{const n=$('#cn').value.trim()||'Hero';S.clan=$('#cl').value.trim()||'The Unnamed Banner';
       const h=newHero({name:n,cls:UI.cr.cls,g:UI.cr.g,bd:UI.cr.bd,main:true});S.heroes.push(h);S.me=h.id;
       const w=makeItem(1,1,'weapon',CL[h.cls].w);S.items.push(w);equip(h,w);for(const s of['chest','legs'])S.items.push(makeItem(1,0,s));
@@ -1097,7 +1165,7 @@ document.addEventListener('click',e=>{
     case'dismiss':{if(UI.cf!=='d'+d.id){UI.cf='d'+d.id;openHero(d.id);break}const h=hero(d.id);for(const s of SLOTS)unequip(h,s);for(const q of S.parties)q.mem=q.mem.filter(x=>x!==h.id);S.heroes=S.heroes.filter(x=>x!==h);UI.cf=null;close();render();toast(h.name+' leaves the company');break}
     case'reset':if(UI.cf!=='reset'){UI.cf='reset';render();break}UI.cf=null;S=fresh();UI.tab='exp';render();break;
     case'peek':modal(heroSheet(S.tav[+d.i].h).replace(/data-a="(mvt|slot|respec|dismiss|pt|autopts|aeq)"/g,'disabled data-x="$1"'));break;
-    case'hire':{const r=S.tav[+d.i],h=r.h,c=price(h);if(r.req>rank()&&!favState(r.fav).done){toast('They expect more renown — or earn their respect first');break}if(S.hired===S.day){toast('One hire per day');break}if(S.heroes.length>=25){toast('Your company is full (25)');break}if(S.gold<c){toast('Not enough gold');break}
+    case'hire':{const r=S.tav[+d.i],h=r.h,c=price(h);if(r.req>rank()&&!favState(r.fav).done){toast('They expect more renown — or earn their respect first');break}if(S.heroes.length>=25){toast('Your company is full (25)');break}if(S.gold<c){toast('Not enough gold');break}
       S.gold-=c;h.joined=S.day;S.heroes.push(h);r.sold=1;S.hired=S.day;render();toast(`${h.name} joins ${S.clan}!`);break}
     case'buy':{const p=PO[d.k];if(S.gold<p.p){toast('Not enough gold');break}S.gold-=p.p;S.pot[d.k]=(S.pot[d.k]||0)+1;render();break}
     case'bf':UI.bf=d.v;render();break;
@@ -1113,6 +1181,8 @@ document.addEventListener('click',e=>{
     case'ord':{const p=S.parties.find(x=>x.id===d.p);p.ord=d.v;render();break}
     case'endday':{const idle=S.parties.filter(p=>p.state==='home'&&p.dest>=0&&!p.mem.length);endDay();break}
     case'qacc':{if(S.reqs.length>=3){toast('You can hold 3 requests at a time');break}const q=S.board.find(x=>x.id===d.id);if(!q)break;S.board=S.board.filter(x=>x!==q);if(q.t==='hunt'){if(q.multi)q.bases=Object.fromEntries(q.multi.map(([f])=>[f,S.kills[f]||0]));else q.base=S.kills[q.foe]||0}if(q.t==='clear')q.base=S.clears[q.z]||0;S.reqs.push(q);render();toast('Request accepted');break}
+    case'skpost':{if(!skN(UI.sk))break;S.seek={f:{...UI.sk},d:S.day,paid:0};save();render();toast('Notice posted');break}
+    case'skcancel':S.seek=null;save();render();toast('Notice taken down');break;
     case'qdrop':S.reqs=S.reqs.filter(x=>x.id!==d.id);render();break;
     case'qdone':{const q=S.reqs.find(x=>x.id===d.id);if(!q||!reqState(q).done)break;if(q.t==='deliver')S.pot[q.pk]-=q.n;if(q.t==='fund')S.gold-=q.cost;S.gold+=q.g;let gi='';if(q.gear){const it=drop(Z[q.z].lvl+2,1.2,S.heroes.map(h=>h.cls));S.items.push(it);gi=` and ${it.name}`}const rp=[];renown(q.rn,rp);S.reqDone++;S.reqs=S.reqs.filter(x=>x!==q);render();toast(`Request complete: ${q.g?'+'+q.g+' g, ':''}+${q.rn} renown${gi}`);if(rp.length)setTimeout(()=>toast(rp[rp.length-1].replace(/<[^>]+>/g,'')),2900);break}
     case'lhire':{const l=LEGK[d.k],st=S.leg[l.k];if(!favState(st.fav).done)break;if(S.heroes.length>=25){toast('Your company is full (25)');break}const lv=legLevel(),cost=Math.round((60+50*lv)*1.5);if(S.gold<cost){toast('Not enough gold');break}
