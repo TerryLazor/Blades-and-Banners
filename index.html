@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en"><script>try{document.documentElement.className=localStorage.getItem("bnb_theme")||"light"}catch(e){document.documentElement.className="light"}</script>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -12,19 +12,20 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#14111b;--pan:#211b2c;--pan2:#2c2439;--line:#3d3350;--ink:#f3eef9;--mut:#aaa0bb;--gold:#f2c14e;--red:#e5554b;--grn:#5ccb75;--P:#ff9a5c;--S:#7fb0ff;--G:#f2c14e;--sta:#e8a23c;--ene:#5aa0ff}
+:root{color-scheme:dark;--rowl:#fffa;--leg:#c9a6ff;--pink:#ffb4c8;--onacc:#1d1606;--bg:#14111b;--pan:#211b2c;--pan2:#2c2439;--line:#3d3350;--ink:#f3eef9;--mut:#aaa0bb;--gold:#f2c14e;--red:#e5554b;--grn:#5ccb75;--P:#ff9a5c;--S:#7fb0ff;--G:#f2c14e;--sta:#e8a23c;--ene:#5aa0ff}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:Cinzel,Georgia,serif;line-height:1.1;margin:0}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .mut{color:var(--mut)}.sm{font-size:13px}
-.btn{background:var(--gold);color:#1d1606;border:0;border-radius:10px;min-height:44px;padding:0 16px;font-weight:700}
+.btn{background:var(--gold);color:var(--onacc);border:0;border-radius:10px;min-height:44px;padding:0 16px;font-weight:700}
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}.btn:disabled{opacity:.4;cursor:not-allowed}
 .btn.red{background:var(--red);color:#fff}.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .bar{height:7px;background:#3a3049;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--grn);transition:width .25s}
 .bar.xp i{background:var(--gold)}.bar.st i{background:var(--sta)}.bar.en i{background:var(--ene)}.bar.lo i{background:#d07bd8}
+.tav.est{background:radial-gradient(circle at 50% 0,#3a4a2a,#1c2216 60%,#14111b)}html.light .tav.est{background:radial-gradient(circle at 50% 0,#cfe0b0,#e2e6c8 60%,#f3ead6)}html.blue .tav.est{background:radial-gradient(circle at 50% 0,#b9dcc6,#d4e6e6 60%,#e6eef8)}html.red .tav.est{background:radial-gradient(circle at 50% 0,#e3d0a8,#f0dcd2 60%,#f7e9e7)}.thm{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.thm button{min-height:64px;border-radius:12px;border:2px solid var(--line);font-weight:700;font-size:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}.thm button.on{border-color:var(--gold)}.thm i{width:28px;height:14px;border-radius:7px;display:block}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -60,12 +61,12 @@ nav button.on{color:var(--gold)}nav svg{width:22px;height:22px}
 .hc{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:left;display:flex;flex-direction:column;gap:3px}
 .hc.inp{border-color:var(--gold)}
 .hn{font-weight:700}.hs{font-size:13px;color:var(--mut)}
-.you{font-style:normal;font-size:11px;background:var(--gold);color:#1d1606;border-radius:5px;padding:1px 5px;margin-left:4px}
+.you{font-style:normal;font-size:11px;background:var(--gold);color:var(--onacc);border-radius:5px;padding:1px 5px;margin-left:4px}
 .av{display:block;flex:none;border-radius:12px}
 .stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
 .stats div{background:#0000002e;border-radius:8px;padding:6px 8px;position:relative}.stats b{display:block;font-size:17px}.stats span{font-size:12px;color:var(--mut)}
 .stats .gr{position:absolute;top:5px;right:7px;font-size:11px;font-weight:800;color:var(--gold)}
-.stats button{position:absolute;bottom:5px;right:5px;width:30px;height:30px;border-radius:8px;border:0;background:var(--gold);color:#1d1606;font-weight:800}
+.stats button{position:absolute;bottom:5px;right:5px;width:30px;height:30px;border-radius:8px;border:0;background:var(--gold);color:var(--onacc);font-weight:800}
 .top{display:flex;gap:16px;align-items:center;background:linear-gradient(135deg,var(--mc,#5a2a3a),#14111b 80%);border-radius:18px;padding:18px;border:1px solid var(--line)}
 .top h3{font-size:26px}
 .tagt{font-size:11px;font-weight:700;border-radius:5px;padding:1px 6px;margin-right:4px;background:#0005}
@@ -81,7 +82,7 @@ nav button.on{color:var(--gold)}nav svg{width:22px;height:22px}
 .mbars{display:grid;gap:3px}
 .seg3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}
 .seg3 button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:transparent;font-weight:600;font-size:14px}
-.seg3 button.on{background:var(--gold);color:#1d1606;border-color:var(--gold)}
+.seg3 button.on{background:var(--gold);color:var(--onacc);border-color:var(--gold)}
 .obj{border:1px solid #e5554b88;background:#e5554b14;border-radius:12px;padding:10px 12px;margin-top:10px;font-size:14px}
 .obj b.n{color:#ffb4ad}.obj ul{margin:4px 0 0;padding-left:18px}
 select{font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--pan2);color:var(--ink);padding:0 10px;width:100%}
@@ -97,11 +98,11 @@ select{font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--
 .shop{display:grid;gap:8px}
 .it{background:var(--pan);border:1px solid var(--line);border-left:4px solid var(--rc);border-radius:12px;padding:10px 12px;text-align:left;display:flex;justify-content:space-between;gap:10px;align-items:center}
 .it b{display:block}.it .sm{color:var(--mut)}
-.it .btn{flex:none;color:#1d1606}.it .btn.ghost{color:var(--ink)}.it .btn:disabled{color:#1d1606}
+.it .btn{flex:none;color:var(--onacc)}.it .btn.ghost{color:var(--ink)}.it .btn:disabled{color:var(--onacc)}
 .d{font-size:13px;font-weight:700;white-space:nowrap}.d.up{color:var(--grn)}.d.dn{color:var(--red)}
 .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
 .chip{flex:none;background:var(--pan);border:1px solid var(--line);border-radius:99px;padding:0 14px;min-height:38px;font-size:14px}
-.chip.on{background:var(--gold);color:#1d1606;border-color:var(--gold);font-weight:700}
+.chip.on{background:var(--gold);color:var(--onacc);border-color:var(--gold);font-weight:700}
 .list{display:grid;gap:8px;margin-top:10px}
 </style>
 
@@ -141,7 +142,7 @@ select{font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--
 .mlist{display:grid;gap:6px}
 .ml{background:var(--pan2);border:1px solid var(--line);border-left:4px solid var(--tc);border-radius:10px;padding:8px 10px;text-align:left;font-size:13px}
 .ml.on{background:#3a3150;border-color:var(--gold);border-left-color:var(--tc)}.ml b{font-size:14px}
-#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--gold);color:#1d1606;font-weight:700;padding:10px 16px;border-radius:10px;z-index:30;max-width:90vw;text-align:center;font-size:14px}
+#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--gold);color:var(--onacc);font-weight:700;padding:10px 16px;border-radius:10px;z-index:30;max-width:90vw;text-align:center;font-size:14px}
 #toast[hidden]{display:none}
 .cls{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .crw{display:grid;gap:12px}.crw .cdet{margin:0}@media(min-width:760px){.crw{grid-template-columns:3fr 2fr;align-items:start}.crw .cdet{position:sticky;top:10px}}
@@ -154,6 +155,76 @@ input[type=text]{width:100%;font-size:16px;min-height:46px;border-radius:10px;bo
 .rep p{margin:4px 0;font-size:14px}.rep h4{margin:14px 0 4px;color:var(--gold)}
 .pc{display:flex;align-items:center;gap:6px;background:var(--pan2);border:1px solid var(--line);border-radius:10px;padding:4px 10px 4px 4px;font-size:13px;min-height:44px;text-align:left}
 .pc.on{border-color:var(--gold);background:#3a3150}.pick{display:flex;flex-wrap:wrap;gap:6px}
+
+html.light{color-scheme:light;--rowl:#76664f;--leg:#7d4cc2;--pink:#c2477a;--bg:#f3ead6;--pan:#fffaf0;--pan2:#f2e7cf;--line:#dcc9a0;--ink:#2b2118;--mut:#76664f;--gold:#b5841a;--red:#b8352c;--grn:#2e8a45;--P:#c4561a;--S:#2d6cc0;--G:#a8740f;--sta:#c07a12;--ene:#2f78d6}
+html.light header{background:#f3ead6ee}
+html.light nav{background:#ece0c3;box-shadow:0 -2px 10px #0000000f}
+html.light .bar,html.light .pips i{background:#e3d5b4}
+html.light .bar.lo i{background:#a54bb0}
+html.light .stats div{background:#00000009}
+html.light .tagt{background:#0000000d}
+html.light .top{background:linear-gradient(135deg,color-mix(in srgb,var(--mc,#8a3a4a) 28%,#fffaf0),#fffaf0 80%)}
+html.light .party .ph{background:linear-gradient(120deg,color-mix(in srgb,var(--zc,#c9b48a) 30%,#fffaf0),var(--pan))}
+html.light .tav{background:radial-gradient(circle at 50% 0,#f6d79c,#efdcb4 60%,#f3ead6)}
+html.light .arena{background:linear-gradient(180deg,color-mix(in srgb,var(--zc) 30%,#fffaf0),#f3ead6 80%)}
+html.light .u{background:#fffaf0d9;border-color:#0000001f}
+html.light .u.pick{border-color:var(--ink)}
+html.light .u .fx{color:var(--ink)}html.light .u .fx.miss{color:#777}
+html.light .ef{color:#5a4d3c}
+html.light .log .h{color:#1f5fa8}html.light .log .e{color:#b8352c}
+html.light #modal{background:#2b211866}
+html.light .note{background:#0000000b}
+html.light .ml.on,html.light .pc.on{background:#f6e3b4}
+html.light .obj b.n{color:#b8352c}
+html.light .endday .btn{box-shadow:0 6px 20px #0000002e}
+html.light .card,html.light .hc,html.light .rec,html.light .party,html.light .it,html.light .cc,html.light .slot,html.light .mvb{box-shadow:0 1px 3px #5a43201a}
+html.light .btn.ghost{background:#fffaf0}
+html.blue{color-scheme:light;--onacc:#fff;--rowl:#55688a;--leg:#7d4cc2;--pink:#c2477a;--bg:#e6eef8;--pan:#f8fbff;--pan2:#dfe9f6;--line:#b9cbe3;--ink:#142338;--mut:#55688a;--gold:#2f6fd0;--red:#b8352c;--grn:#2e8a45;--P:#c4561a;--S:#2d6cc0;--G:#a8740f;--sta:#c07a12;--ene:#2f78d6}
+html.blue header{background:#e6eef8ee}
+html.blue nav{background:#d9e5f4;box-shadow:0 -2px 10px #0000000f}
+html.blue .bar,html.blue .pips i{background:#cddbee}
+html.blue .bar.lo i{background:#a54bb0}
+html.blue .stats div{background:#00000009}
+html.blue .tagt{background:#0000000d}
+html.blue .top{background:linear-gradient(135deg,color-mix(in srgb,var(--mc,#8a3a4a) 28%,#f8fbff),#f8fbff 80%)}
+html.blue .party .ph{background:linear-gradient(120deg,color-mix(in srgb,var(--zc,#c9b48a) 30%,#f8fbff),var(--pan))}
+html.blue .tav{background:radial-gradient(circle at 50% 0,#a9c8f2,#cfdff3 60%,#e6eef8)}
+html.blue .arena{background:linear-gradient(180deg,color-mix(in srgb,var(--zc) 30%,#f8fbff),#e6eef8 80%)}
+html.blue .u{background:#f8fbffd9;border-color:#0000001f}
+html.blue .u.pick{border-color:var(--ink)}
+html.blue .u .fx{color:var(--ink)}html.blue .u .fx.miss{color:#777}
+html.blue .ef{color:#5a4d3c}
+html.blue .log .h{color:#1f5fa8}html.blue .log .e{color:#b8352c}
+html.blue #modal{background:#2b211866}
+html.blue .note{background:#0000000b}
+html.blue .ml.on,html.blue .pc.on{background:#d3e3fa}
+html.blue .obj b.n{color:#b8352c}
+html.blue .endday .btn{box-shadow:0 6px 20px #0000002e}
+html.blue .card,html.blue .hc,html.blue .rec,html.blue .party,html.blue .it,html.blue .cc,html.blue .slot,html.blue .mvb{box-shadow:0 1px 3px #1e3a6a1a}
+html.blue .btn.ghost{background:#f8fbff}
+html.red{color-scheme:light;--onacc:#fff;--rowl:#7f5a56;--leg:#7d4cc2;--pink:#c2477a;--bg:#f7e9e7;--pan:#fffaf9;--pan2:#f3dedb;--line:#e0bcb6;--ink:#2e1414;--mut:#7f5a56;--gold:#b8322e;--red:#b8352c;--grn:#2e8a45;--P:#c4561a;--S:#2d6cc0;--G:#a8740f;--sta:#c07a12;--ene:#2f78d6}
+html.red header{background:#f7e9e7ee}
+html.red nav{background:#f0dad6;box-shadow:0 -2px 10px #0000000f}
+html.red .bar,html.red .pips i{background:#ead2ce}
+html.red .bar.lo i{background:#a54bb0}
+html.red .stats div{background:#00000009}
+html.red .tagt{background:#0000000d}
+html.red .top{background:linear-gradient(135deg,color-mix(in srgb,var(--mc,#8a3a4a) 28%,#fffaf9),#fffaf9 80%)}
+html.red .party .ph{background:linear-gradient(120deg,color-mix(in srgb,var(--zc,#c9b48a) 30%,#fffaf9),var(--pan))}
+html.red .tav{background:radial-gradient(circle at 50% 0,#f1b3a8,#f2d6d1 60%,#f7e9e7)}
+html.red .arena{background:linear-gradient(180deg,color-mix(in srgb,var(--zc) 30%,#fffaf9),#f7e9e7 80%)}
+html.red .u{background:#fffaf9d9;border-color:#0000001f}
+html.red .u.pick{border-color:var(--ink)}
+html.red .u .fx{color:var(--ink)}html.red .u .fx.miss{color:#777}
+html.red .ef{color:#5a4d3c}
+html.red .log .h{color:#1f5fa8}html.red .log .e{color:#b8352c}
+html.red #modal{background:#2b211866}
+html.red .note{background:#0000000b}
+html.red .ml.on,html.red .pc.on{background:#f8d5cf}
+html.red .obj b.n{color:#b8352c}
+html.red .endday .btn{box-shadow:0 6px 20px #0000002e}
+html.red .card,html.red .hc,html.red .rec,html.red .party,html.red .it,html.red .cc,html.red .slot,html.red .mvb{box-shadow:0 1px 3px #6a1e1e1a}
+html.red .btn.ghost{background:#fffaf9}
 </style>
 <div id="modal" hidden></div>
 <div id="toast" hidden></div>
@@ -285,7 +356,7 @@ necromancer:{n:'Necromancer',role:'Life drainer',gr:'BDCAACDS',sg:'CDSB',w:'tome
  M('Dark Ward','D','S',22,'A shield that soaks damage (scales with SP.DEF).',{self:{shield:1}}),
  M('Life Tap','D','S',22,'Heal one ally (scales with SP.ATK and Support).',{one:{heal:.9}}),
  M('Grave Pact','D','G',12,'Whole party: +20% SP.DEF for 2 turns.',{party:{fx:[['sdf',.2,2]]}})]}};
-const CLS=Object.keys(CL);
+const CLS=Object.keys(CL).filter(c=>c!=='necromancer');
 const WT={sword:'Sword',hammer:'Warhammer',bow:'Longbow',staff:'Staff',dagger:'Daggers',mace:'Mace',axe:'Greataxe',tome:'Grimoire'};
 const WSP={staff:1,tome:1,mace:1};
 const WB={sword:{cd:15},hammer:{sdf:4},bow:{crit:4},staff:{cd:12},dagger:{crit:6},mace:{hp:60},axe:{ls:4},tome:{ls:3}};
@@ -354,7 +425,7 @@ const LEG=[
 {k:'orrin',name:'Orrin Blackwater',cls:'mage',g:'M',tmp:'wary',tr:['sat'],rank:3,title:'the Drowned Scholar',bio:'Studied the Sunken Crypt for years before the floodwaters took his tower. He wants it cleansed.',line:'Conquer the crypt, and I\'ll know you finish what you start.',fav:{t:'clear',z:2,n:2}},
 {k:'vesper',name:'Vesper Quill',cls:'rogue',g:'F',tmp:'proud',tr:['atk'],rank:3,title:'the Ninth Knife',bio:'Eight thieves\' guilds tried to own her. She left each one a single blade on the guildmaster\'s pillow.',line:'Wraiths are the only marks I\'ve never collected. Bring me their silence.',fav:{t:'kill',foe:'Wraith',n:40}},
 {k:'grumm',name:'Grumm Stonejaw',cls:'berserker',g:'M',tmp:'proud',tr:['hp'],rank:4,title:'Troll-Breaker',bio:'Came down from Frostfang wearing a troll\'s jawbone as a belt buckle, and has been looking for a worthy fight ever since.',line:'Trolls. Thirty of them. Then we drink.',fav:{t:'kill',foe:'Ice Troll',n:45}},
-{k:'morwenna',name:'Morwenna Ashcroft',cls:'necromancer',g:'F',tmp:'easy',tr:['ene'],rank:4,title:'Keeper of the Mire',bio:'Speaks with what lingers in the marsh. The Mire Queen took her sister; she wants her avenged.',line:'End the Mire Queen, and my dead are yours to command.',fav:{t:'clear',z:4,n:2}}];
+{k:'morwenna',name:'Morwenna Ashcroft',cls:'mage',g:'F',tmp:'easy',tr:['ene'],rank:4,title:'Keeper of the Mire',bio:'Speaks with what lingers in the marsh. The Mire Queen took her sister; she wants her avenged.',line:'End the Mire Queen, and my dead are yours to command.',fav:{t:'clear',z:4,n:2}}];
 {const T=Z.find(z=>z.tower);Z.forEach((z,i)=>{if(!z.tower&&!z.endless){z.fo=T.foes.length;T.foes.push(...z.foes)}})}
 const regs=Z.filter(z=>!z.tower&&!z.endless);
 const LSP={brannoc:{n:'Unbroken Oath',d:'While he stands in the front row, allies in the middle and back rows take 5% less damage.'},
@@ -364,7 +435,7 @@ seraphine:{n:'Last Vigil',d:'Once per battle, while she stands, an ally (or she 
 orrin:{n:'Drowned Lore',d:'His hit-all spells deal 15% more damage.'},
 vesper:{n:'The Ninth Knife',d:'After she finishes off an enemy group, her next attack is a critical hit.'},
 grumm:{n:'Troll-Breaker',d:'Deals 15% more damage to bosses and guardians.'},
-morwenna:{n:'Mire\'s Due',d:'Her life steal also heals the most wounded ally for half as much.'}};
+morwenna:{n:'Mire\'s Due',d:'8% of the damage her spells deal heals your most wounded ally.'}};
 const LEGK=Object.fromEntries(LEG.map(l=>[l.k,l]));
 const ORIG=['grew up on a fishing boat off the Salt Coast','was raised in a mountain monastery','is the youngest of nine children from a farming village','deserted a lord\'s army after a battle they won','was a city guard until the city burned','learned their trade from a travelling circus','comes from a family of disgraced nobles','spent years as a caravan guard on the desert roads','was left as a baby at a temple door','worked the mines until a cave-in ended that life'];
 const MOTV=['wants enough gold to buy back the family farm','is hunting the bandit who killed their mentor','wants their name sung in taverns','sends every coin home to a sick parent','wants to prove an old commander wrong','is searching for a missing sibling','simply loves a good fight','wants to see every corner of the map','owes a debt to a dangerous man','is running from something they won\'t talk about'];
@@ -406,7 +477,7 @@ function favState(f){if(!f)return{done:true,txt:''};
 function gapLine(cls){const hs=S.heroes,has=c=>hs.some(h=>h.cls===c),sp=hs.filter(h=>!isPhys(h.cls)).length,ph=hs.length-sp;
   if(cls==='cleric'&&!has('cleric'))return'You have nobody to mend your wounds out there. I can fix that.';
   if((cls==='paladin'||cls==='warrior')&&!has('paladin')&&!has('warrior'))return'Your line has no shield. Put me at the front.';
-  if((cls==='mage'||cls==='necromancer')&&sp<2)return'Your blades bounce off armour. My magic won\'t.';
+  if(cls==='mage'&&sp<2)return'Your blades bounce off armour. My magic won\'t.';
   if(cls==='archer')return'I hit hard both ways — useful when you don\'t know what\'s waiting.';
   if((cls==='rogue'||cls==='berserker')&&ph<2)return'You need someone who ends fights quickly.';
   return''}
@@ -520,7 +591,7 @@ function classDetail(c){const y=CL[c.cls],t={cls:c.cls,g:c.g,bd:c.bd,pts:{},gear
   <p class="sm mut" style="margin:6px 0 0">Moves: ${y.x3?`may take 3 ${y.x3==='O'?'offense':'defense'} moves`:'2 offense + 2 defense'}. Level 1 values include your gender and build.</p></div>`}
 function vCreate(){const c=UI.cr,x=CL[c.cls];
   return `<div class="tav"><h2>Forge your legend</h2><p class="mut" style="margin:0">Your hero leads the company and can never die — only be downed. Everyone you recruit can.</p>${(()=>{try{return ['bnb_save_v1','bnb_save_v3','bnb_save_v4'].some(k=>localStorage.getItem(k))?'<p class="sm" style="margin:8px 0 0;color:var(--gold)">This version is a new game — earlier saves do not carry over.</p>':''}catch(e){return''}})()}</div>
-  <label for="cn">Your hero's name</label><input type="text" id="cn" maxlength="18" placeholder="e.g. Loel">
+  <label for="cn">Your hero's name</label><input type="text" id="cn" maxlength="18" placeholder="e.g. Peter">
   <label for="cl">Your clan's name</label><input type="text" id="cl" maxlength="24" placeholder="e.g. The Iron Wolves">
   <label>Gender</label><div class="seg"><button class="btn ${c.g==='M'?'':'ghost'}" data-a="g" data-v="M">Male</button><button class="btn ${c.g==='F'?'':'ghost'}" data-a="g" data-v="F">Female</button></div>
   <p class="sm mut" style="margin:6px 0 0">${c.g==='M'?'Male':'Female'}: always ${GALW[c.g]}.</p>
@@ -531,7 +602,10 @@ function vCreate(){const c=UI.cr,x=CL[c.cls];
   <div class="row"><button class="btn" data-a="create">Begin the adventure</button></div>`}
 
 function hcard(h){const s=stats(h),p=partyOf(h.id);
-  return `<button class="hc${p?' inp':''}" data-a="hero" data-id="${h.id}">${hav(h,42)}<span class="hn">${esc(h.name)}${h.main?'<i class="you">You</i>':''}${h.legend?'<i class="you" style="background:#b07cff;color:#fff">Legend</i>':''}</span><span class="hs">Lv ${h.lvl} ${CL[h.cls].n} · ${h.g==='F'?'F':'M'}${h.main?'':' · '+rankOf(h)}</span><span class="hs">Power ${power(s)}${h.main?'':` · Loyalty ${Math.round(h.loy)}%`}</span><span class="hs" style="color:${injured(h)?'var(--red)':p&&p.state==='field'||h.away?'var(--gold)':'var(--mut)'}">${h.away==='d'?'On a dispatch mission':h.away==='r'?'Travelling to reinforce':injured(h)?'Injured until day '+h.inj:p?(p.state==='field'?'Out: '+Z[p.run.z].n:esc(p.name)+' · at tavern'):'On the bench'}</span>${(h.tt||{}).unb?'<span class="sm" style="color:#c9a6ff">Unbroken</span>':(h.tt||{}).surv?'<span class="sm" style="color:#c9a6ff">Survivor</span>':''}${h.free?`<span class="sm" style="color:var(--gold)">${h.free} points to spend</span>`:''}</button>`}
+  return `<button class="hc${p?' inp':''}" data-a="hero" data-id="${h.id}">${hav(h,42)}<span class="hn">${esc(h.name)}${h.main?'<i class="you">You</i>':''}${h.legend?'<i class="you" style="background:#b07cff;color:#fff">Legend</i>':''}</span><span class="hs">Lv ${h.lvl} ${CL[h.cls].n} · ${h.g==='F'?'F':'M'}${h.main?'':' · '+rankOf(h)}</span><span class="hs">Power ${power(s)}${h.main?'':` · Loyalty ${Math.round(h.loy)}%`}</span><span class="hs" style="color:${injured(h)?'var(--red)':p&&p.state==='field'||h.away?'var(--gold)':'var(--mut)'}">${h.away==='d'?'On a dispatch mission':h.away==='r'?'Travelling to reinforce':injured(h)?'Injured until day '+h.inj:p?(p.state==='field'?'Out: '+Z[p.run.z].n:esc(p.name)+' · at tavern'):'On the bench'}</span>${(h.tt||{}).unb?'<span class="sm" style="color:var(--leg)">Unbroken</span>':(h.tt||{}).surv?'<span class="sm" style="color:var(--leg)">Survivor</span>':''}${h.free?`<span class="sm" style="color:var(--gold)">${h.free} points to spend</span>`:''}</button>`}
+const THEMES=[['light','Light','#f3ead6','#b5841a'],['dark','Dark','#14111b','#f2c14e'],['blue','Blue','#e6eef8','#2f6fd0'],['red','Red','#f7e9e7','#b8322e']];
+const curTheme=()=>document.documentElement.className||'light';
+const themeUI=()=>`<h2>Theme</h2><div class="thm">${THEMES.map(([k,n,b,a])=>`<button class="${curTheme()===k?'on':''}" data-a="theme" data-v="${k}" style="background:${b};color:${k==='dark'?'#f3eef9':'#2b2118'}"><i style="background:${a}"></i>${n}</button>`).join('')}</div>`;
 function vCompany(){const me=hero(S.me);
   const hs=[...S.heroes].sort((a,b)=>b.main-a.main||b.lvl-a.lvl);
   return `<section class="top" style="--mc:${CL[me.cls].col}">${hav(me,84)}<div style="flex:1"><h3>${esc(me.name)}</h3><p class="mut" style="margin:2px 0 6px">${S.title&&TITLES.find(t=>t.k===S.title)?`<b style="color:var(--gold)">${esc(TITLES.find(t=>t.k===S.title).n)}</b> · `:''}Lv ${me.lvl} ${CL[me.cls].n} · Leader of ${esc(S.clan)}</p><div class="bar xp"><i style="width:${me.xp/need(me.lvl)*100}%"></i></div><div class="row" style="margin-top:10px"><button class="btn" data-a="hero" data-id="${me.id}">${me.free?me.free+' points to spend':'Stats, moves and gear'}</button></div></div></section>
@@ -540,7 +614,7 @@ function vCompany(){const me=hero(S.me);
   <h2>Your company <span class="mut sm">${S.heroes.length}/25 heroes</span></h2><div class="grid">${hs.map(hcard).join('')}</div>
   <h2>Bestiary</h2>${Object.keys(S.kills).length?Z.filter(z=>!z.tower).map(z=>{const list=[...z.foes.map(f=>f[0]),z.boss[0]].filter(n=>S.kills[n]);return list.length?`<div class="card sm" style="margin-top:8px"><b>${z.n}</b><br>${list.map(n=>`${esc(n)}: <b>${S.kills[n]}</b>`).join(' · ')}</div>`:''}).join(''):'<p class="sm mut">Defeat enemies and they are recorded here.</p>'}
   ${S.fallen.length?`<h2>The fallen</h2><div class="card sm">${S.fallen.length} recruit${S.fallen.length>1?'s have':' has'} died under your banner.<div class="row"><button class="btn ghost sm" data-a="mem">Open the memorial</button></div></div>`:''}
-  <h2>Backup</h2><div class="card sm">Your progress is saved in this browser on this device only. Copy your save code now and then — it lets you restore your company or move it to another device.<div class="row"><button class="btn ghost sm" data-a="exp">Copy save code</button><button class="btn ghost sm" data-a="imp">Load a save code</button><button class="btn ghost sm" data-a="guide">How to play</button><button class="btn ghost sm" data-a="patch">Patch notes</button></div><p class="sm mut" style="margin:8px 0 0">Version ${VER}</p></div>
+  ${themeUI()}<h2>Backup</h2><div class="card sm">Your progress is saved in this browser on this device only. Copy your save code now and then — it lets you restore your company or move it to another device.<div class="row"><button class="btn ghost sm" data-a="exp">Copy save code</button><button class="btn ghost sm" data-a="imp">Load a save code</button><button class="btn ghost sm" data-a="guide">How to play</button><button class="btn ghost sm" data-a="patch">Patch notes</button></div><p class="sm mut" style="margin:8px 0 0">Version ${VER}</p></div>
   <p style="margin-top:28px"><button class="btn ghost" data-a="reset">${UI.cf==='reset'?'Tap again to erase your save':'Start over'}</button></p>`}
 
 function recCard(r,i){const h=r.h,s=stats(h),fs=favState(r.fav),locked=r.req>rank()&&!fs.done;
@@ -576,15 +650,15 @@ function vTavern(){const rk=rank();
   <h2>Lodging</h2><div class="card sm">Heroes staying at the tavern pay <b>5 g + 1 g per level</b> each night. Tonight's bill: <b style="color:var(--gold)">${nightCost()} g</b> for ${stayers().length} hero(es). Training, odd jobs and scouting are set on the Expeditions tab.</div>`}
 
 function vEstate(){
-  if(!S.est)return `<section class="tav" style="background:radial-gradient(circle at 50% 0,#3a4a2a,#1c2216 60%,#14111b)"><h2>A home of your own</h2><p class="mut" style="margin:0">Right now your heroes sleep at the tavern and pay every night. Buy an estate and they live there instead: you pay one daily expense for the household, and the best rooms go to those who've earned them.</p></section>
+  if(!S.est)return `<section class="tav est"><h2>A home of your own</h2><p class="mut" style="margin:0">Right now your heroes sleep at the tavern and pay every night. Buy an estate and they live there instead: you pay one daily expense for the household, and the best rooms go to those who've earned them.</p></section>
   <div class="card" style="margin-top:12px"><b>${EST[1].n}</b> — ${EST[1].priv} private rooms, ${EST[1].shared} shared beds, barracks bunks for the rest.<br><span class="sm mut">Daily expenses: about 10 g + 2 g per hero at home.</span><div class="row"><button class="btn" data-a="ebuy" ${S.gold<EST[1].cost?'disabled':''}>Buy for ${EST[1].cost} g</button></div></div>`;
   const e=EST[S.est.lvl],nx=EST[S.est.lvl+1],rm=assignRooms(),hs=S.heroes.filter(h=>!h.main);
-  return `<section class="tav" style="background:radial-gradient(circle at 50% 0,#3a4a2a,#1c2216 60%,#14111b)"><h2>${e.n}</h2><p class="mut" style="margin:0">Home of ${esc(S.clan)}. Daily expenses tonight: <b style="color:var(--gold)">${nightCost()} g</b>.</p></section>
+  return `<section class="tav est"><h2>${e.n}</h2><p class="mut" style="margin:0">Home of ${esc(S.clan)}. Daily expenses tonight: <b style="color:var(--gold)">${nightCost()} g</b>.</p></section>
   ${nx?`<div class="card" style="margin-top:12px">Upgrade to <b>${nx.n}</b>: ${nx.suite} suite${nx.suite===1?'':'s'}, ${nx.priv} private rooms, ${nx.shared} shared beds.<div class="row"><button class="btn sm" data-a="eup" ${S.gold<nx.cost?'disabled':''}>Upgrade · ${nx.cost} g</button></div></div>`:''}
   <h2>Rooms</h2><p class="sm mut" style="margin-top:-4px">Assigned each night by merit — earned in battle, on missions and through service. Better rooms lift loyalty a little each day. Your own quarters are separate.</p>
   ${['suite','priv','shared','bunk'].map(t=>{const who=hs.filter(h=>rm[h.id]===t);return who.length||t!=='bunk'&&e[t]?`<div class="card" style="margin-top:8px"><b>${ROOMN[t]}</b> <span class="sm mut">${t==='bunk'?'':`${who.length}/${e[t]}`}${ROOMLOY[t]?` · +${ROOMLOY[t]}% loyalty a day`:''}</span><div class="avs" style="margin-top:6px">${who.map(h=>`<button class="pc" data-a="hero" data-id="${h.id}">${hav(h,26)}${esc(h.name)} <span class="mut">${rankOf(h)} · ${Math.round(h.merit||0)}</span></button>`).join('')||'<span class="sm mut">empty</span>'}</div></div>`:''}).join('')}
   <h2>Facilities</h2><div class="list">${Object.entries(FAC).map(([k,f])=>`<div class="it" style="--rc:${S.est.fac[k]?'var(--grn)':'var(--line)'}"><div><b>${f.n}</b><span class="sm">${f.d}</span></div>${S.est.fac[k]?'<span class="sm" style="color:var(--grn)">Built</span>':`<button class="btn sm" data-a="efac" data-k="${k}" ${S.gold<f.cost?'disabled':''}>${f.cost} g</button>`}</div>`).join('')}</div>
-  ${(()=>{const ps=Object.entries(S.pairs||{}).filter(([k])=>k.split('|').every(id=>hero(id)));return ps.length?`<h2>Bonds of note</h2><div class="list">${ps.map(([k,v])=>{const[a,b]=k.split('|').map(hero);return `<div class="it" style="--rc:${v.t==='riv'?'var(--red)':v.t==='sw'?'#ffb4c8':'var(--gold)'}"><div><b>${esc(a.name)} & ${esc(b.name)}</b><span class="sm">${PAIR[v.t][0]}${v.t==='men'?` (${esc(hero(v.m)?.name||'')} teaches ${esc(hero(v.st)?.name||'')})`:''} — ${PAIR[v.t][1]}</span></div></div>`}).join('')}</div>`:''})()}`}
+  ${(()=>{const ps=Object.entries(S.pairs||{}).filter(([k])=>k.split('|').every(id=>hero(id)));return ps.length?`<h2>Bonds of note</h2><div class="list">${ps.map(([k,v])=>{const[a,b]=k.split('|').map(hero);return `<div class="it" style="--rc:${v.t==='riv'?'var(--red)':v.t==='sw'?'var(--pink)':'var(--gold)'}"><div><b>${esc(a.name)} & ${esc(b.name)}</b><span class="sm">${PAIR[v.t][0]}${v.t==='men'?` (${esc(hero(v.m)?.name||'')} teaches ${esc(hero(v.st)?.name||'')})`:''} — ${PAIR[v.t][1]}</span></div></div>`}).join('')}</div>`:''})()}`}
 function vArmory(){const f=UI.bf;
   const list=S.items.filter(i=>f==='all'||i.slot===f).sort((a,b)=>(!!a.on)-(!!b.on)||b.rar-a.rar||b.lvl-a.lvl);
   return `<h2 style="margin-top:4px">Potion storage</h2><div class="card sm">${Object.entries(PO).filter(([k])=>S.pot[k]).map(([k,p])=>`${p.n} ×${S.pot[k]}`).join(' · ')||'<span class="mut">Empty — buy potions at the tavern.</span>'}</div>
@@ -690,8 +764,8 @@ const mcost=(m,h)=>Math.round(m.c*(1+.08*((h?h.lvl:1)-1)));
 function heroSheet(h,view){
   const c=CL[h.cls],s=stats(h),field=inField(h.id),canPts=h.free>0&&!view;
   const mates=S.heroes.filter(x=>x.id!==h.id).map(x=>({x,v:bond(h.id,x.id)})).filter(o=>Math.abs(o.v)>=25||S.bonds[bk(h.id,o.x.id)]!==undefined).sort((a,b)=>b.v-a.v).slice(0,6);
-  return `<div class="mh">${hav(h,64)}<div style="flex:1"><h3>${esc(h.name)}${h.main?' <i class="you">You</i>':''}</h3>${h.legend?`<p class="sm" style="margin:2px 0;color:#c9a6ff">${esc(LEGK[h.legend].title)} · Legendary (+5% all stats)</p><p class="sm" style="margin:2px 0">Signature: <b>${LSP[h.legend].n}</b> — ${esc(LSP[h.legend].d)}</p>`:''}<p class="mut sm" style="margin:2px 0 6px">Lv ${h.lvl} ${c.n} · ${c.role} · ${h.g==='F'?'Female':'Male'} · Power ${power(s)}</p><div class="bar xp"><i style="width:${h.xp/need(h.lvl)*100}%"></i></div><span class="sm mut">XP ${h.xp}/${need(h.lvl)}</span></div></div>
-  ${h.legend?`<p class="sm mut" style="margin:0 0 8px">${esc(LEGK[h.legend].bio)}</p>`:h.bio?`<p class="sm mut" style="margin:0 0 8px">${esc(h.bio)}</p>`:''}${!h.main?`<p class="sm" style="margin:0 0 8px">${rankOf(h)} · merit ${Math.round(h.merit||0)}${S.est&&S.rooms&&S.rooms[h.id]?` · ${ROOMN[S.rooms[h.id]]}`:''}${h.amb?` · Ambition: <b>${AMB[h.amb][0]}</b> — ${AMB[h.amb][1]}; when idle they ${AMB[h.amb][2]}.`:''}</p>`:''}${S.heroes.filter(o=>o.id!==h.id&&pairOf(h.id,o.id)).map(o=>{const pp=pairOf(h.id,o.id);return `<p class="sm" style="margin:0 0 6px;color:${pp.t==='riv'?'var(--red)':pp.t==='sw'?'#ffb4c8':'var(--gold)'}">${PAIR[pp.t][0]} with ${esc(o.name)}${pp.t==='men'?(pp.m===h.id?' (teacher)':' (student)'):''}</p>`}).join('')}${(h.tt||{}).unb||(h.tt||{}).surv?`<p class="sm" style="margin:0 0 8px;color:#c9a6ff">${(h.tt||{}).unb?'Unbroken':'Survivor'} — ${h.lvl-(h.hl??h.lvl)} levels survived under your banner.</p>`:!h.main?`<p class="sm mut" style="margin:0 0 8px">Joined at level ${h.hl??h.lvl} · ${h.lvl-(h.hl??h.lvl)} levels survived so far.</p>`:''}${h.rel&&hero(h.rel.of)?`<p class="sm" style="margin:0 0 8px;color:var(--gold)">${RELT[h.rel.k].lab(esc(hero(h.rel.of).name),h)}</p>`:''}${h.main?'':`<div class="note"><b>${TM[h.tmp].n}</b> — ${TM[h.tmp].d}<div class="bar lo" style="margin:6px 0 2px"><i style="width:${h.loy}%"></i></div><span class="sm">Loyalty ${Math.round(h.loy)}%${h.loy<25?' — may refuse orders when you are not with them':''}</span><br><span class="sm">Trait: ${h.tr.map(t=>TRN[t]).join(' + ')} (${h.tr.map(t=>'+'+(5/h.tr.length)+'% '+STN[t]).join(', ')})</span></div>`}
+  return `<div class="mh">${hav(h,64)}<div style="flex:1"><h3>${esc(h.name)}${h.main?' <i class="you">You</i>':''}</h3>${h.legend?`<p class="sm" style="margin:2px 0;color:var(--leg)">${esc(LEGK[h.legend].title)} · Legendary (+5% all stats)</p><p class="sm" style="margin:2px 0">Signature: <b>${LSP[h.legend].n}</b> — ${esc(LSP[h.legend].d)}</p>`:''}<p class="mut sm" style="margin:2px 0 6px">Lv ${h.lvl} ${c.n} · ${c.role} · ${h.g==='F'?'Female':'Male'} · Power ${power(s)}</p><div class="bar xp"><i style="width:${h.xp/need(h.lvl)*100}%"></i></div><span class="sm mut">XP ${h.xp}/${need(h.lvl)}</span></div></div>
+  ${h.legend?`<p class="sm mut" style="margin:0 0 8px">${esc(LEGK[h.legend].bio)}</p>`:h.bio?`<p class="sm mut" style="margin:0 0 8px">${esc(h.bio)}</p>`:''}${!h.main?`<p class="sm" style="margin:0 0 8px">${rankOf(h)} · merit ${Math.round(h.merit||0)}${S.est&&S.rooms&&S.rooms[h.id]?` · ${ROOMN[S.rooms[h.id]]}`:''}${h.amb?` · Ambition: <b>${AMB[h.amb][0]}</b> — ${AMB[h.amb][1]}; when idle they ${AMB[h.amb][2]}.`:''}</p>`:''}${S.heroes.filter(o=>o.id!==h.id&&pairOf(h.id,o.id)).map(o=>{const pp=pairOf(h.id,o.id);return `<p class="sm" style="margin:0 0 6px;color:${pp.t==='riv'?'var(--red)':pp.t==='sw'?'var(--pink)':'var(--gold)'}">${PAIR[pp.t][0]} with ${esc(o.name)}${pp.t==='men'?(pp.m===h.id?' (teacher)':' (student)'):''}</p>`}).join('')}${(h.tt||{}).unb||(h.tt||{}).surv?`<p class="sm" style="margin:0 0 8px;color:var(--leg)">${(h.tt||{}).unb?'Unbroken':'Survivor'} — ${h.lvl-(h.hl??h.lvl)} levels survived under your banner.</p>`:!h.main?`<p class="sm mut" style="margin:0 0 8px">Joined at level ${h.hl??h.lvl} · ${h.lvl-(h.hl??h.lvl)} levels survived so far.</p>`:''}${h.rel&&hero(h.rel.of)?`<p class="sm" style="margin:0 0 8px;color:var(--gold)">${RELT[h.rel.k].lab(esc(hero(h.rel.of).name),h)}</p>`:''}${h.main?'':`<div class="note"><b>${TM[h.tmp].n}</b> — ${TM[h.tmp].d}<div class="bar lo" style="margin:6px 0 2px"><i style="width:${h.loy}%"></i></div><span class="sm">Loyalty ${Math.round(h.loy)}%${h.loy<25?' — may refuse orders when you are not with them':''}</span><br><span class="sm">Trait: ${h.tr.map(t=>TRN[t]).join(' + ')} (${h.tr.map(t=>'+'+(5/h.tr.length)+'% '+STN[t]).join(', ')})</span></div>`}
   <p class="sm mut" style="margin:10px 0 6px">${gTxt(h)}</p><p class="sm" style="margin:0 0 6px">Class passive: <b style="color:var(--gold)">${PAS[h.cls].n}</b> — ${PAS[h.cls].d}</p>
   ${canPts?`<div class="note" style="border:1px solid var(--gold)"><b style="color:var(--gold)">${h.free} points to spend.</b> Tap + on a stat. <button class="btn ghost sm" data-a="autopts" data-id="${h.id}" style="margin-left:6px">Auto-spend</button></div>`:''}
   <div class="stats" style="margin-top:8px">${ST.map(k=>`<div><span class="gr">${grade(h,k)}</span><b>${s[k]}</b><span>${STN[k]} · ${h.pts[k]||0} pts</span>${canPts?`<button data-a="pt" data-id="${h.id}" data-k="${k}" aria-label="Add a point to ${STN[k]}">+</button>`:''}</div>`).join('')}${SEC.map(k=>`<div><span class="gr">${sgrade(h.cls,k)}</span><b>${k==='sup'?'+':''}${s[k]}%</b><span>${STN[k]}</span></div>`).join('')}</div>
@@ -828,11 +902,12 @@ function damage(a,t,o){
   if(t.side===0)t.wh=1;
   t.hp=Math.max(0,t.hp-raw);t.fxt=raw?'-'+raw:'Blocked';t.fxc=crit?'crit':'';t.hit=1;
   let ls=S_(a,'ls')+(o.ls||0);if(a.side===0&&a.cls==='berserker'){const q=a.hp/a.max;ls+=q<.25?10:q<.5?6:q<.7?3:0}
-  if(ls>0&&raw>0){hpHeal(a,raw*ls/100,1);if(a.lg==='morwenna'){const w=live(B.H).filter(x=>x!==a&&x.hp<x.max);if(w.length)hpHeal(w.reduce((x,y)=>y.hp/y.max<x.hp/x.max?y:x),raw*ls/200,1)}}
+  if(ls>0&&raw>0){hpHeal(a,raw*ls/100,1);}
+  if(a.lg==='morwenna'&&raw>0){const w=live(B.H).filter(x=>x.hp<x.max);if(w.length)hpHeal(w.reduce((x,y)=>y.hp/y.max<x.hp/x.max?y:x),raw*.08,1)}
   B.log.push(`${nm(a)} ${o.verb||'hits'} ${nm(t)} for <b>${raw}</b> <span class="t${ty}">${TN[ty].toLowerCase()}</span>${crit?' <i class="crit">CRIT</i>':''}${ab?` (${ab} blocked)`:''}${t.hp<=0?` — ${esc(t.name)} ${t.side?'is defeated':t.main?'is downed':'falls'}!`:''}`);
   if(a.side===0&&B.st[a.id])B.st[a.id].dmg+=raw;if(t.side===0&&B.st[t.id])B.st[t.id].took+=raw;
   if(t.hp<=0&&t.side===0){B.falls.push(t.id);B.cause=B.cause||{};B.cause[t.id]={by:dn(a),mv:o.mvn||'an attack',row:t.row}}
-  if(t.side===1&&t.hp<=0){for(const x of live(B.H))if(x.cls==='necromancer'){hpHeal(x,x.max*.03,1);x.ene=Math.min(x.s.ene,x.ene+Math.round(x.s.ene*.05))}if(a.lg==='vesper')a.nk=1}
+  if(t.side===1&&t.hp<=0&&a.lg==='vesper')a.nk=1;
   if(t.side===1){const al=t.hp<=0?0:Math.ceil(t.cnt0*t.hp/t.max),k=t.alive-al;if(k>0){S.kills[t.name]=(S.kills[t.name]||0)+k;B.kills=(B.kills||0)+k;if(a.side===0){const hh=hero(a.id);if(hh)hh.kd=(hh.kd||0)+k}}t.alive=al}
   return raw}
 function reach(u){const foes=live(u.side?B.H:B.E);if(u.side||!MELEE[u.cls]||u.cls==='rogue')return foes;for(const r of['F','M','B']){const x=foes.filter(f=>f.row===r);if(x.length)return x}return foes}
@@ -894,7 +969,7 @@ function ucard(u,i){const k=u.side?(u.boss?'boss':'foe'):CL[u.cls].w,col=u.side?
   const ef=[...u.fx.map(f=>`${f.v>0||f.f>0?'▲':'▼'}${STN[f.k].replace('SP.','S')}`),u.shield>0?'Shield '+u.shield:'',u.taunt>0?'Taunt':''].filter(Boolean).join(' ');
   const h=`<div class="u${u.side?' foe':''}${u.hp<=0?' dead':''}${u.hit?' hit':''}${B.cur===u?' act':''}${pk?' pick':''}" ${pk?`data-a="tgt" data-s="${u.side}" data-i="${i}" role="button" tabindex="0"`:''}>${av(k,col,u.boss?44:34)}<span class="un">${esc(dn(u))}</span>${u.side&&u.amb?'<span class="sm" style="color:#ff9b93">Assassin</span>':''}<div class="bar hpb"><i style="width:${u.hp/u.max*100}%"></i></div><span class="sm">${Math.ceil(u.hp)}/${u.max}</span>${u.side?`<div class="bar en" title="Move bar"><i style="width:${u.bar}%"></i></div><span class="sm t${u.dt}">${u.dt==='P'?'Physical':'Special'}</span>`:`<div class="bar st"><i style="width:${u.sta/Math.max(1,u.s.sta)*100}%"></i></div><div class="bar en"><i style="width:${u.ene/Math.max(1,u.s.ene)*100}%"></i></div>`}${ef?`<span class="ef">${ef}</span>`:''}${u.fxt?`<em class="fx ${u.fxc||''}">${u.fxt}</em>`:''}</div>`;
   u.fxt=null;u.hit=0;return h}
-function rowsHTML(list,foe){const order=foe?['B','M','F']:['F','M','B'];return order.map(r=>{const it=list.map((x,i)=>[x,i]).filter(([x])=>x.row===r);if(!it.length)return'';return `<div style="display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px;align-items:center;margin:4px 0"><span style="font-size:10px;color:#fffa">${foe&&!B.z.smart&&r==='F'?'Swarm':ROWN[r]}</span><div class="side" style="margin:0">${it.map(([x,i])=>ucard(x,i)).join('')}</div></div>`}).join('')}
+function rowsHTML(list,foe){const order=foe?['B','M','F']:['F','M','B'];return order.map(r=>{const it=list.map((x,i)=>[x,i]).filter(([x])=>x.row===r);if(!it.length)return'';return `<div style="display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px;align-items:center;margin:4px 0"><span style="font-size:10px;color:var(--rowl)">${foe&&!B.z.smart&&r==='F'?'Swarm':ROWN[r]}</span><div class="side" style="margin:0">${it.map(([x,i])=>ucard(x,i)).join('')}</div></div>`}).join('')}
 function drawB(){if(!B)return;const z=B.z,u=B.cur;
   let act='';
   if(B.waiting&&u){const sel=UI.sel;
@@ -1065,8 +1140,9 @@ async function endDay(){
   ${news.length?`<h4>At the tavern</h4>${news.map(x=>`<p>${x}</p>`).join('')}`:''}<h4>${S.est?'Night at the estate':'Night at the tavern'}</h4><p>${home.length} hero(es) stayed home. ${S.est?`Estate expenses: <b style="color:var(--gold)">${cost} g</b>.`:`Lodging: <b style="color:var(--gold)">${cost} g</b>.`}${jobs?` Odd jobs earned <b style="color:var(--gold)">${jobs} g</b>.`:''}${unpaid.length?` <b style="color:var(--red)">Couldn't pay for ${unpaid.map(h=>esc(h.name)).join(', ')}</b> — loyalty −5%.`:''}</p>${train.map(x=>`<p>${x}</p>`).join('')}
   <p class="sm mut">Renown: ${rankTxt()}</p><div class="row"><button class="btn" data-a="close">Day ${S.day} begins</button></div></div>`)}
 
-const VER='0.13.0';
+const VER='0.14.0';
 const PATCHES=[
+{v:'0.14.0',d:'20 Dec 2026',n:['New look: 4 themes. Light (parchment, the new default), Dark (the old look), Blue and Red. Change it any time under Theme on the Company tab; your choice is remembered on this device.','The Necromancer class has been retired. Any Necromancers in your company are now Mages: they keep their name, level, gear, bonds and training, and their points are refunded to spend again.','Morwenna Ashcroft is now a Mage. Her signature passive, Mire\'s Due: 8% of the damage her spells deal heals your most wounded ally.']},
 {v:'0.13.0',d:'19 Dec 2026',n:['Stat growth rework: every stat now grows by itself each level, faster for higher grades, so no stat stays stuck at its level-1 value. HP grows at least at grade B speed for every class. Your 10 points per level shape the hero on top (about half of all growth each). Existing heroes keep their points and simply get the new growth.','Speed rework: dodge now compares speeds as a ratio. 1.5× the attacker\'s speed = 5% dodge, 2× = 10%, 3× or more = 20%. Enemy speed grows with level in proportion, so fast and slow enemies keep their character, and slow heroes are no longer dodged more and more late in the game.','Two new builds for each gender. Men: Duelist (ATK + SPD) and Tempest (SP.ATK + SPD). Women: Sentinel (DEF + SPD) and Mistwalker (SP.DEF + SPD).','Enemies rebalanced for the new growth: more HP, DEF and damage. Assassin-type enemies hit a little softer, so they need about 3 hits to kill a level-matched back-row hero on Medium, though big packs and crits on Hard or Extreme can still finish one in a single blow.','The creation screen and hero sheets show how much each stat grows per level.']},
 {v:'0.12.0',d:'19 Dec 2026',n:['New hero creation screen: class cards show only the 8 main grades. Tap a class to see its role, what it is good for, its passive, level-1 stats, how much each point adds, and its crit, crit damage, life steal and Support.','Every class has a passive: Warrior Unyielding (one emergency shield per battle), Paladin Steadfast (+1% DEF and SP.DEF per turn, up to 7%), Berserker Bloodlust (more life steal at low HP), Archer Deadeye (crit builds while not hit), Rogue Ambush (first hit always crits), Mage Arcane Flow (SP.ATK builds with each spell), Cleric Mercy (stronger heals on badly hurt allies), Necromancer Soul Harvest (recovers when enemies fall).','Heals can now crit, using the healer\'s crit chance, for half the crit damage bonus.','New recruits only roll traits that help their class. Existing heroes keep their traits.','No more one-hire-per-day limit: hire as many as you can afford.','Seek a recruit: post a notice at the tavern for the class, gender, build and/or trait you want. 20–80 g a day (rising slowly with your level) and a fixed daily chance, better with higher renown.','Legends are harder to win: they only come to Respected companies from day 15, each needs a higher renown rank, and their conditions are about 50% bigger. Their bonus is now +5% to all stats plus a unique signature passive, so a well-trained recruit can come close.']},
 {v:'0.11.1',d:'19 Dec 2026',n:['The HP + SP.ATK build (formerly Battlemage) is now called Invoker (same effect: +10% HP and SP.ATK).']},
@@ -1078,7 +1154,7 @@ const PATCHES=[
 function openMemorial(){const byPlace={};for(const f of S.fallen){const k=(f.zn||f.where.split(',')[0])+(f.diff?' · '+f.diff:'');byPlace[k]=(byPlace[k]||0)+1}
   modal(`<h3>The memorial</h3><p class="sm mut">Every recruit who fell under your banner.</p>
   <h4>Where we've lost people</h4><div class="list">${Object.entries(byPlace).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<div class="it" style="--rc:var(--red)"><div><b>${esc(k)}</b></div><span class="d dn">${n} fallen</span></div>`).join('')}</div>
-  <h4>Their stories</h4><div class="list">${[...S.fallen].reverse().map(f=>`<div class="card" style="border-color:#e5554b55">${av(CL[f.cls].w,CL[f.cls].col,40)}<b style="font-family:Cinzel,serif;font-size:17px">${esc(f.name)}</b>${f.leg?` <span class="sm" style="color:#c9a6ff">${esc(f.leg)}</span>`:''}<br><span class="sm mut">Lv ${f.lvl} ${CL[f.cls].n}${f.tt?' · '+f.tt:''} · fell on day ${f.day}</span>
+  <h4>Their stories</h4><div class="list">${[...S.fallen].reverse().map(f=>`<div class="card" style="border-color:#e5554b55">${av(CL[f.cls].w,CL[f.cls].col,40)}<b style="font-family:Cinzel,serif;font-size:17px">${esc(f.name)}</b>${f.leg?` <span class="sm" style="color:var(--leg)">${esc(f.leg)}</span>`:''}<br><span class="sm mut">Lv ${f.lvl} ${CL[f.cls].n}${f.tt?' · '+f.tt:''} · fell on day ${f.day}</span>
     <p class="sm" style="margin:6px 0 0">${f.cause?`Struck down by ${esc(f.cause.by)} with ${esc(f.cause.mv)}${f.cause.row?`, fighting in the ${ROWN[f.cause.row].toLowerCase()} row`:''}.`:'Fell in battle.'} ${esc(f.where)}${f.diff?` (${esc(f.diff)})`:''}.</p>
     ${f.served!=null?`<p class="sm mut" style="margin:4px 0 0">Served ${f.served} day${f.served===1?'':'s'} · ${f.gained} level${f.gained===1?'':'s'} gained with you · ${f.kills} creatures defeated${f.friend?` · closest to ${esc(f.friend)}`:''}${f.pair?` · ${esc(f.pair)}`:''}</p>`:''}
     ${f.epi?`<p style="margin:6px 0 0;font-style:italic">“${esc(f.epi)}”</p>`:''}</div>`).join('')}</div>
@@ -1088,7 +1164,7 @@ function assignRooms(){const e=EST[S.est.lvl],rs=[...S.heroes].filter(h=>!h.main
 const LIFE=[['spar','{a} and {b} sparred until sunrise. Neither will admit who won.',4],['drink','{a} bought {b} a round, and the stories got taller as the night went on.',3],['teach','{a} showed {b} a trick from their old days.',3],['gift','{a} left a small carved charm on {b}\'s pillow.',5],['cook','{a} cooked for everyone. {b} asked for seconds.',2],['argue','{a} and {b} argued over the last bowl of stew.',-4],['prank','{a} hid {b}\'s boots. {b} was not amused.',-2]];
 function pairsAndLife(rep){S.pairs=S.pairs||{};S.pb=S.pb||{};const hs=S.heroes.filter(h=>!h.away);
   for(let i=0;i<hs.length;i++)for(let j=i+1;j<hs.length;j++){const a=hs[i],b=hs[j],k=bk(a.id,b.id),v=bond(a.id,b.id),n=S.pb[k]||0,cur=S.pairs[k];
-    if(cur){if((cur.t==='ins'||cur.t==='sw')&&a.g===b.g){cur.t='sib';continue}if(cur.t==='ins'&&v>=95&&n>=20&&Math.random()<.03&&!a.main&&!b.main&&a.g!==b.g){cur.t='sw';rep.push(`<span style="color:#ffb4c8">Word around the company is that ${esc(a.name)} and ${esc(b.name)} have become sweethearts.</span>`)}continue}
+    if(cur){if((cur.t==='ins'||cur.t==='sw')&&a.g===b.g){cur.t='sib';continue}if(cur.t==='ins'&&v>=95&&n>=20&&Math.random()<.03&&!a.main&&!b.main&&a.g!==b.g){cur.t='sw';rep.push(`<span style="color:var(--pink)">Word around the company is that ${esc(a.name)} and ${esc(b.name)} have become sweethearts.</span>`)}continue}
     if(n>=5&&v<=-40&&Math.random()<.15){S.pairs[k]={t:'riv'};rep.push(`<b>${esc(a.name)} and ${esc(b.name)} are now open rivals</b> — each pushes harder when the other is watching.`)}
     else if(n>=5&&v>=50&&Math.abs(a.lvl-b.lvl)>=8&&Math.random()<.15){const m=a.lvl>b.lvl?a:b,st=m===a?b:a;S.pairs[k]={t:'men',m:m.id,st:st.id};rep.push(`<b>${esc(m.name)} has taken ${esc(st.name)} under their wing</b> as a student.`)}
     else if(n>=8&&v>=80&&Math.random()<.1&&!a.main&&!b.main&&a.g!==b.g){S.pairs[k]={t:'ins'};rep.push(`People have started to notice that <b>${esc(a.name)} and ${esc(b.name)}</b> are rarely apart these days.`)}
@@ -1112,7 +1188,7 @@ const GUIDE=[
 ['Expeditions and days','Each stage takes a day. Between stages pick a small blessing. Each day in the field you can continue, camp (recovers HP, Stamina and Energy by grade) or return home with your loot. If the whole party falls, the loot is lost.'],
 ['The tavern','Heroes at the tavern train (5% of a level per day), take odd jobs for gold or XP, or scout regions (Rogues and Archers in 1 day, others 2). Everyone staying pays 5 g + 1 g per level a night. Hire as many recruits as you can afford. To find someone specific, post a Seek a recruit notice: choose class, gender, build and/or trait, pay a daily fee, and a match turns up when they see it (the more you ask for, the higher the fee and the lower the daily chance; higher renown makes it likelier).'],
 ['Loyalty and bonds','Recruits have a temperament and a loyalty gauge. They object when things look grim, with reasons for and against. Overruling them costs loyalty (how much depends on temperament). Below 25% they refuse orders unless you lead them in person. Heroes who adventure together grow close (up to +3% stats) or clash (down to −3%).'],
-['Class passives','Every class has a passive that is always on: Warrior Unyielding, Paladin Steadfast, Berserker Bloodlust, Archer Deadeye, Rogue Ambush, Mage Arcane Flow, Cleric Mercy, Necromancer Soul Harvest. Each hero sheet explains theirs. Legendary heroes also have a signature passive of their own.'],
+['Class passives','Every class has a passive that is always on: Warrior Unyielding, Paladin Steadfast, Berserker Bloodlust, Archer Deadeye, Rogue Ambush, Mage Arcane Flow, Cleric Mercy. Each hero sheet explains theirs. Legendary heroes also have a signature passive of their own.'],
 ['Critical heals','Heals can crit too, using the healer\'s crit chance. A critical heal gets half the crit damage bonus (150% crit damage heals ×1.25, 200% heals ×1.5).'],
 ['Renown','Victories, conquests, town requests and bringing everyone home alive raise renown. Deaths and lost expeditions lower it. Higher ranks bring better recruits, more choice at the tavern and faster answers to your notices. Legendary heroes only come to Respected companies, from day 15 on, and each sets a condition before joining.'],
 ['The estate','Buy an estate (Estate tab) and your heroes live there instead of paying the tavern each night. Rooms go to those with the most merit, earned in battle, on missions and through service. Upgrade the house and add facilities such as a Training Yard or Infirmary.'],
@@ -1131,7 +1207,7 @@ const TITLES=[...[10,25,50,75,100].map(n=>({k:'tw'+n,n:`Tower: Floor ${n}`,d:`Re
  {k:'full',n:'Full House',d:'Have 25 heroes in your company',ok:()=>S.heroes.length>=25},
  {k:'keep',n:'Keeper of Lives',d:'Keep a recruit alive for 50 levels after hiring them',ok:()=>S.heroes.some(h=>(h.tt||{}).unb)}];
 function checkTitles(rep){S.titles=S.titles||{};
-  for(const h of S.heroes){if(h.main)continue;h.tt=h.tt||{};const g=h.lvl-(h.hl??h.lvl);if(g>=25&&!h.tt.surv){h.tt.surv=S.day;rep.push(`<b style="color:#c9a6ff">${esc(h.name)} earned the title Survivor</b> — alive and fighting 25 levels after joining.`)}if(g>=50&&!h.tt.unb){h.tt.unb=S.day;rep.push(`<b style="color:#c9a6ff">${esc(h.name)} earned the title Unbroken</b> — 50 levels survived under your banner.`)}}
+  for(const h of S.heroes){if(h.main)continue;h.tt=h.tt||{};const g=h.lvl-(h.hl??h.lvl);if(g>=25&&!h.tt.surv){h.tt.surv=S.day;rep.push(`<b style="color:var(--leg)">${esc(h.name)} earned the title Survivor</b> — alive and fighting 25 levels after joining.`)}if(g>=50&&!h.tt.unb){h.tt.unb=S.day;rep.push(`<b style="color:var(--leg)">${esc(h.name)} earned the title Unbroken</b> — 50 levels survived under your banner.`)}}
   for(const t of TITLES)if(!S.titles[t.k]&&t.ok()){S.titles[t.k]=S.day;rep.push(`<b style="color:var(--gold)">Title unlocked: ${esc(t.n)}</b>.`)}}
 const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o))));
 const dec=t=>JSON.parse(decodeURIComponent(escape(atob(t.trim()))));
@@ -1143,6 +1219,7 @@ document.addEventListener('click',e=>{
   const el=e.target.closest('[data-a]');if(!el||el.disabled)return;const d=el.dataset,a=d.a;
   if(!['reset','dismiss','pdel','uton'].includes(a))UI.cf=null;
   switch(a){
+    case'theme':document.documentElement.className=d.v;try{localStorage.setItem('bnb_theme',d.v)}catch(e){}keep(render);break;
     case'tab':if(UI.busy)return;UI.tab=d.t;close();render();scrollTo(0,0);break;
     case'g':UI.cr.g=d.v;UI.cr.bd=bestBuild(UI.cr.cls,d.v);keep(render);break;
     case'bd':UI.cr.bd=d.v;keep(render);break;
@@ -1239,6 +1316,7 @@ function start(dd){let s=dd&&dd.S;if(!s){try{s=JSON.parse(localStorage.getItem(K
   S=s&&s.v===5?s:fresh();if(S.me&&!S.tav.length)refreshTavern();if(S.me&&!S.board.length)S.board=[mkReq()];
   if(S.me&&!S.bdv){for(const h of S.heroes){h.bd=h.g==='M'?(h.bd==='b'?'c':'a'):(h.bd==='b'?'c':'b')}S.bdv=2}
   if(S.me){S.tcp=S.tcp||0;S.titles=S.titles||{};S.disp=S.disp||[];S.dact=S.dact||[];for(const h of S.heroes){if(h.hl==null)h.hl=h.lvl;if(!h.main&&!h.amb)h.amb=pick(Object.keys(AMB));if(h.merit==null)h.merit=Math.max(0,(h.lvl-1)*2)}if(!S.disp.length)S.disp=[mkDisp(),mkDisp(),mkDisp()]}
+  if(S.me&&!S.nec){const cv=h=>{if(h&&h.cls==='necromancer'){h.cls='mage';h.free=(h.free||0)+Object.values(h.pts||{}).reduce((a,b)=>a+b,0);h.pts={};h.mv=defMoves('mage')}};for(const h of S.heroes)cv(h);for(const r of S.tav||[])cv(r.h);for(const p of S.pet||[])cv(p.h);if(S.seek&&S.seek.f.cls==='necromancer')S.seek=null;S.nec=1}
   if(S.me&&!S.cd){S.cd={};for(const k in S.cleared)if(S.cleared[k])S.cd[k]=1}
   try{const lv=localStorage.getItem('bnb_ver');if(lv!==VER){localStorage.setItem('bnb_ver',VER);if(lv&&S.me)setTimeout(openPatches,300)}}catch(e){}render()}
 window.claude?.hot?.snapshot?.(()=>({S}));
