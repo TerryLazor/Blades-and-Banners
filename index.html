@@ -412,6 +412,7 @@ breath:{d:'hits every hero',n:'Fire Breath',c:60,hit:{m:.9,aoe:1}}};
 
 const GL={sword:'M6 18l2.5-2.5M8 18.5 5.5 16M7.5 16.5 17 7l1.5-3.5L15 5l-9.5 9.5',hammer:'M6 5h9v5H6zM10.5 10v10',bow:'M7 3c7 3 7 15 0 18M7 3v18M7 12h11M15 9l3 3-3 3',staff:'M12 9v12M12 3a3 3 0 1 0 0 6 3 3 0 1 0 0-6M8 13h8',dagger:'M12 2.5l1.8 9.5h-3.6zM8.5 12h7M12 12v6.5',mace:'M12 11v10M12 3a4 4 0 1 0 0 8 4 4 0 1 0 0-8M12 1v2M7 7H5M19 7h-2',axe:'M9 3v18M9 4.5c6 0 9 2.6 9 6.5s-3 6-9 6',tome:'M5 5.5A2.5 2.5 0 0 1 7.5 3H19v15H7.5A2.5 2.5 0 0 0 5 20.5zM5 20.5A2.5 2.5 0 0 0 7.5 21H19M10 8h6M10 11h4',foe:'M6 9c0-4 3-6 6-6s6 2 6 6v5l-2 2v4H8v-4l-2-2zM9.5 10.5h.01M14.5 10.5h.01M10 17h4',boss:'M4 8l3 3 5-6 5 6 3-3-2 11H6zM6 21h12M10 15h.01M14 15h.01'};
 const av=(k,col,sz=48)=>`<svg class="av" width="${sz}" height="${sz}" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="${col}"/><rect width="48" height="48" rx="12" fill="url(#sh)"/><g transform="translate(12 12)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${GL[k]}"/></g></svg>`;
+const pend=h=>{if(!UI.pa||UI.pa.id!==h.id)UI.pa={id:h.id,a:{}};return UI.pa.a};const paN=a=>Object.values(a).reduce((x,y)=>x+y,0);
 const POR=['warrior','paladin','berserker','archer','rogue','mage','cleric'];
 const hasPor=(cls)=>POR.includes(cls);
 const pimg=(cls,g,sz)=>`<img class="av" src="por/${cls}${g}_f.webp" width="${sz}" height="${sz}" alt="" loading="lazy" style="border-radius:${sz>40?14:10}px;object-fit:cover;background:${CL[cls].col}">`;
@@ -520,6 +521,7 @@ function stats(h,o={}){
   for(const k of SEC)s[k]=SGV[k][sgrade(h.cls,k)];s.crit+=h.g==='F'?10:0;s.cd+=h.g==='M'?20:0;
   const g={...h.gear,...(o.over||{})};
   for(const id of Object.values(g)){const it=item(id);if(it)for(const[k,v]of Object.entries(it.s))s[k]=(s[k]||0)+v}
+  {const gp=gpOf({gear:g});if(gp.hpp)s.hp*=1+gp.hpp/100;if(gp.spp)s.spd*=1+gp.spp/100;for(const k of ['ls','crit','cd','sup'])if(gp[k])s[k]+=gp[k]}
   if(o.bond)for(const k of ST)s[k]*=1+o.bond/100;
   if(o.bl)for(const[k,v]of Object.entries(o.bl)){if(k==='gold')continue;if(k==='crit'||k==='ls')s[k]+=v;else s[k]*=1+v}
   for(const k of ST)s[k]=Math.round(s[k]);
@@ -527,7 +529,7 @@ function stats(h,o={}){
 const power=s=>Math.round(s.hp/10+s.atk+s.sat+s.def*.8+s.sdf*.8+s.spd*2+s.sta/5+s.ene/5+s.crit*2+s.cd/5+s.ls*3);
 const fmt=s=>Object.entries(s).map(([k,v])=>`${STN[k]} +${v}${PCT[k]?'%':''}`).join(' · ');
 const iname=(it,h)=>it.slot==='legs'&&h&&h.g==='F'?it.name.replace('Leggings','Battle Skirt'):it.name;
-const fits=(it,h)=>it.slot!=='weapon'||it.wt===CL[h.cls].w;
+const fits=(it,h)=>(it.slot!=='weapon'||it.wt===CL[h.cls].w)&&it.lvl<=h.lvl;
 const sellv=it=>Math.round((6+it.lvl*3)*(1+it.rar*1.5));
 const spent=h=>ST.reduce((a,k)=>a+(h.pts[k]||0),0);
 
@@ -543,9 +545,29 @@ function makeItem(lvl,rar,slot,wt,grit){
   let top=null;
   for(let i=0;i<rar;i++){const k=pick(pool);top=top||k;add(k,{crit:RI(2,4),cd:RI(8,18),ls:RI(2,4),atk:2+lvl,sat:2+lvl,hp:15+lvl*10,def:2+lvl,sdf:2+lvl,spd:1,sta:5+lvl*2,ene:5+lvl*2}[k])}
   const base=slot==='weapon'?(grit?'Grit ':'')+WT[wt]:{head:'Helm',chest:'Breastplate',legs:'Leggings',hands:'Gauntlets',feet:'Boots'}[slot];
-  return{id:'i'+(S.nid++),slot,wt:wt||null,grit:!!grit,rar,lvl,s,name:PRE[rar]+' '+base+(top?' '+SUF[top]:''),on:null}}
+  return{id:'i'+(S.nid++),slot,wt:wt||null,grit:!!grit,rar,lvl,s,pas:rollPas(slot,rar),xp:0,name:PRE[rar]+' '+base+(top?' '+SUF[top]:''),on:null}}
+const GP={weapon:[['ls','Life steal',8,10,'%'],['crit','Crit chance',10,15,'%'],['cd','Crit damage',25,40,'%'],['prc','Pierce (ignores enemy DEF)',15,25,'%']],
+head:[['sup','Support',10,15,'%'],['foc','Focus (special and grit attacks)',8,12,'% damage'],['clr','Clarity (start battles with extra Stamina and Energy)',20,30,'']],
+chest:[['hpp','Max HP',8,12,'%'],['grd','Guard (damage taken)',6,10,'% less'],['thn','Thorns (reflect damage taken)',10,15,'%']],
+legs:[['spp','SPD',8,12,'%'],['eva','Evasion (dodge chance)',3,5,'%']],
+hands:[['exe','Execute (vs enemies below 30% HP)',15,25,'% damage'],['opn','Opening strike (first attack each battle)',20,30,'% damage']],
+feet:[['rgn','Regeneration (HP each turn)',2,3,'%'],['qck','Quick start (SPD in round 1)',25,40,'%']]};
+const gpDef=(sl,k)=>GP[sl].find(x=>x[0]===k);
+const gpVal=(it,k)=>{const d=gpDef(it.slot,k);return d?d[it.rar>=4?3:2]:0};
+function rollPas(sl,rar){const n=rar===3?1:rar>=4?2:0,ks=GP[sl].map(x=>x[0]).sort(()=>Math.random()-.5);return ks.slice(0,n)}
+const pasTxt=it=>(it.pas||[]).map(k=>{const d=gpDef(it.slot,k);return `<span style="color:${RAR[it.rar].c}">★ ${d[1]}: ${it.rar>=4?d[3]:d[2]}${d[4]}</span>`}).join('<br>');
+function gpOf(h){const g={};for(const id of Object.values(h.gear||{})){const it=item(id);if(it&&it.pas)for(const k of it.pas)g[k]=(g[k]||0)+gpVal(it,k)}return g}
+const RMN=[.5,1,2,4,8],RMF=[1,2,4,8,16];
+const inNeed=it=>Math.round((10+8*(it.lvl-1))*RMN[it.rar]);
+const foodXP=f=>5*f.lvl*RMF[f.rar];
+const lvG=L=>3+2*L,NOSC={crit:1,cd:1,ls:1,spd:1};
+function lvItem(it){const f=lvG(it.lvl+1)/lvG(it.lvl);for(const k in it.s)if(!NOSC[k])it.s[k]=Math.max(it.s[k]+1,Math.round(it.s[k]*f));it.lvl++}
+const canFood=(f,t)=>f!==t&&!f.on&&!f.lock&&f.rar<=t.rar;
+function infuse(t,foods){let gained=0,used=0;for(const f of foods){if(t.lvl>=topLvl())break;t.xp=(t.xp||0)+foodXP(f);gained+=foodXP(f);used++;S.items=S.items.filter(x=>x!==f);while(t.lvl<topLvl()&&t.xp>=inNeed(t)){t.xp-=inNeed(t);lvItem(t)}}if(t.lvl>=topLvl())t.xp=Math.min(t.xp||0,inNeed(t)-1);return{gained,used}}
+const DTAB=[[90,10,0,0],[75,20,5,0],[66,20,10,4],[45,25,20,10]];
+function rollTab(t,boss){const w=[...DTAB[Math.max(0,Math.min(3,t))]];if(boss){w[2]*=2;w[3]*=2;w[0]=Math.max(0,100-w[1]-w[2]-w[3])}let r=Math.random()*100;for(let i=0;i<4;i++){if(r<w[i])return i;r-=w[i]}return 0}
 function rollRar(luck){const r=Math.pow(Math.random(),1/(1+luck));return r<.5?0:r<.78?1:r<.92?2:3}
-function drop(lvl,luck,classes){const slot=pick(SLOTS);return makeItem(lvl,rollRar(luck),slot,slot==='weapon'?CL[pick(classes)].w:null,slot==='weapon'&&Math.random()<.3)}
+function drop(lvl,t,classes,boss){const slot=pick(SLOTS);return makeItem(lvl,rollTab(t,boss),slot,slot==='weapon'?CL[pick(classes)].w:null,slot==='weapon'&&Math.random()<.3)}
 
 function defMoves(cls){const mv=CL[cls].mv;return[0,1,4,5]}
 const CORE=['hp','atk','def','sat','sdf','spd'];
@@ -676,28 +698,33 @@ function vEstate(){
 const SMN=[3,5,5,7],SMC=[25,100,400,1500];
 const smCost=(r,l)=>Math.round(SMC[r]*(1+l/20));
 const topLvl=()=>Math.max(1,...S.heroes.map(h=>h.lvl));
-const shopCap=()=>topLvl()<10?1:topLvl()<25?2:3;
-const shopPrice=it=>Math.round((20+it.lvl*6)*[1,2,4,8][it.rar]);
-function armShop(){if(!S.ash||S.ash.d!==S.day){const L=topLvl(),cls=[...new Set(S.heroes.map(h=>h.cls))],it=[];for(let i=0;i<6;i++){const sl=pick(SLOTS),x=makeItem(Math.max(1,L+RI(-1,1)),Math.min(shopCap(),rollRar(.3)),sl,sl==='weapon'?CL[pick(cls)].w:null,sl==='weapon'&&Math.random()<.2);x.shop=1;it.push(x)}S.ash={d:S.day,it,sold:[]}}return S.ash}
-function smeltGroups(slot){const el=S.items.filter(i=>!i.on&&!i.shop&&i.slot===slot&&i.rar<4),g={};for(const i of el){const k=i.rar+'|'+(slot==='weapon'?i.wt:'');(g[k]=g[k]||[]).push(i)}return Object.entries(g).map(([k,l])=>({r:+k.split('|')[0],wt:k.split('|')[1]||null,l:l.sort((a,b)=>b.lvl-a.lvl)})).sort((a,b)=>b.r-a.r)}
+const SHP=[15,30,60];
+const cumNeed=(L,r)=>{let t=0;for(let l=1;l<L;l++)t+=(10+8*(l-1))*RMN[r];return t};
+const shopPrice=(L,r)=>Math.round(SHP[r]+cumNeed(L,r)*3);
+function vArmShop(){const c=UI.sh||(UI.sh={sl:'weapon',wt:CL[hero(S.me).cls].w,r:0,l:1}),L=topLvl();c.l=Math.min(c.l,L);const p=shopPrice(c.l,c.r),wts=[...new Set(CLS.map(k=>CL[k].w))];
+  return `<h2 style="margin-top:4px">The armoury shop</h2><p class="sm mut" style="margin-top:-4px">Have any piece made to order: Common, Uncommon or Rare, at any level up to your strongest hero's (Lv ${L}). A higher level costs as much as the gear it would take to infuse it there. Bought gear can be infused and used as food, but not smelted.</p>
+  <div class="card"><div class="chips">${SLOTS.map(k=>`<button class="chip${c.sl===k?' on':''}" data-a="shs" data-k="sl" data-v="${k}">${k==='legs'?'Pants / Skirt':SLN[k]}</button>`).join('')}</div>
+  ${c.sl==='weapon'?`<div class="chips" style="margin-top:6px">${wts.map(w=>`<button class="chip${c.wt===w?' on':''}" data-a="shs" data-k="wt" data-v="${w}">${WT[w]} (${WCL[w]})</button>`).join('')}</div>`:''}
+  <div class="chips" style="margin-top:6px">${[0,1,2].map(r=>`<button class="chip${c.r===r?' on':''}" data-a="shs" data-k="r" data-v="${r}" style="${c.r===r?'':'color:'+RAR[r].c}">${RAR[r].n}</button>`).join('')}</div>
+  <div class="row" style="align-items:center"><span class="sm mut">Level</span><button class="btn ghost sm" data-a="shl" data-v="-5">−5</button><button class="btn ghost sm" data-a="shl" data-v="-1">−</button><b style="min-width:40px;text-align:center">${c.l}</b><button class="btn ghost sm" data-a="shl" data-v="1">+</button><button class="btn ghost sm" data-a="shl" data-v="5">+5</button></div>
+  <div class="row"><button class="btn" data-a="shbuy" ${S.gold<p?'disabled':''}>Buy ${RAR[c.r].n} ${c.sl==='weapon'?WT[c.wt]:SLN[c.sl]}, Lv ${c.l} · ${p} g</button></div></div>`}
+function smeltGroups(slot){const el=S.items.filter(i=>!i.on&&!i.shop&&!i.lock&&i.slot===slot&&i.rar<4&&(i.rar<3||i.lvl>=20)),g={};for(const i of el){const k=i.rar+'|'+(slot==='weapon'?i.wt:'');(g[k]=g[k]||[]).push(i)}return Object.entries(g).map(([k,l])=>({r:+k.split('|')[0],wt:k.split('|')[1]||null,l:l.sort((a,b)=>b.lvl-a.lvl)})).sort((a,b)=>b.r-a.r)}
+function armShop(){return S.ash||{it:[],sold:[]}}
 function vArmory(){const f=UI.bf,t=curSub('arm','own');
   return `${subT('arm',[['own','Owned'],['shop','Shop'],['smelt','Smelting']])}${t==='own'?vArmOwned(f):t==='shop'?vArmShop():vArmSmelt()}`}
-function vArmShop(){const sh=armShop();
-  return `<h2 style="margin-top:4px">The armoury shop</h2><p class="sm mut" style="margin-top:-4px">New stock every day, made for your strongest hero's level (Lv ${topLvl()}). Sells up to <b style="color:${RAR[shopCap()].c}">${RAR[shopCap()].n}</b> at your level; never Legendary. Shop gear can't be smelted.</p>
-  <div class="list">${sh.it.map((it,i)=>`<div class="it" style="--rc:${RAR[it.rar].c};${sh.sold.includes(i)?'opacity:.4':''}"><div><b style="color:${RAR[it.rar].c}">${esc(it.name)}</b><span class="sm">${RAR[it.rar].n} ${it.slot==='weapon'?WT[it.wt]+' ('+WCL[it.wt]+(it.grit?', grit':'')+')':SLN[it.slot]} · iLv ${it.lvl}<br>${fmt(it.s)}</span></div><button class="btn sm" data-a="abuy" data-i="${i}" ${sh.sold.includes(i)||S.gold<shopPrice(it)?'disabled':''}>${sh.sold.includes(i)?'Sold':shopPrice(it)+' g'}</button></div>`).join('')}</div>`}
 function vArmSmelt(){const sl=UI.sm,gs=smeltGroups(sl);
-  return `<h2 style="margin-top:4px">Smelting</h2><p class="sm mut" style="margin-top:-4px">Melt down gear you found into one piece of the next rarity: 3 Common → Uncommon, 5 Uncommon → Rare, 5 Rare → Epic, 7 Epic + a Legend Ember → Legendary. Items must share a slot (and weapon type). The new item's level is the average of the ones used; the highest-level ones are used first. Equipped and shop-bought gear can't be smelted.</p>
-  <div class="card sm" style="border-color:#ffab2e">Legend Embers: <b style="color:#ffab2e">${S.ember||0}</b> · found only on region bosses on Extreme (about 1 in 8). Legendary gear can only be made here.</div>
+  return `<h2 style="margin-top:4px">Smelting</h2><p class="sm mut" style="margin-top:-4px">Melt down gear you found into one piece of the next rarity: 3 Common → Uncommon, 5 Uncommon → Rare, 5 Rare → Epic, 7 Epic (level 20 or higher) + a Legend Ember → Legendary. Items must share a slot (and weapon type). The new item's level is the average of the ones used, except Legendaries, which start at level 1 (level them up with Infuse). The highest-level items are used first. Equipped, locked and shop-bought gear can't be smelted.</p>
+  <div class="card sm" style="border-color:#ffab2e">Legend Embers: <b style="color:#ffab2e">${S.ember||0}</b> · found only on Extreme region bosses of level 20+ (about 1 in 8). Legendary gear can only be made here.</div>
   <div class="chips" style="margin-top:10px">${SLOTS.map(k=>`<button class="chip${sl===k?' on':''}" data-a="smsl" data-v="${k}">${k==='legs'?'Pants / Skirt':SLN[k]}</button>`).join('')}</div>
   <div class="list">${gs.map(g=>{const n=SMN[g.r],use=g.l.slice(0,n),lv=use.length?Math.floor(use.reduce((a,i)=>a+i.lvl,0)/use.length):0,c=smCost(g.r,lv),em=g.r===3,ok=g.l.length>=n&&S.gold>=c&&(!em||(S.ember||0)>0);
-    return `<div class="it" style="--rc:${RAR[g.r+1].c}"><div><b><span style="color:${RAR[g.r].c}">${RAR[g.r].n}</span> → <span style="color:${RAR[g.r+1].c}">${RAR[g.r+1].n}</span> ${g.wt?WT[g.wt]:SLN[sl]}</b><span class="sm">You have ${g.l.length}/${n}${g.l.length>=n?` · makes iLv ${lv} · uses: ${use.map(i=>esc(i.name)+' (iLv '+i.lvl+')').join(', ')}`:''}<br>Cost: ${c} g${em?' + 1 Legend Ember':''}</span></div><button class="btn sm" data-a="smelt" data-r="${g.r}" data-w="${g.wt||''}" ${ok?'':'disabled'}>Smelt</button></div>`}).join('')||'<p class="sm mut">No found gear in this slot to smelt yet.</p>'}</div>`}
+    return `<div class="it" style="--rc:${RAR[g.r+1].c}"><div><b><span style="color:${RAR[g.r].c}">${RAR[g.r].n}</span> → <span style="color:${RAR[g.r+1].c}">${RAR[g.r+1].n}</span> ${g.wt?WT[g.wt]:SLN[sl]}</b><span class="sm">You have ${g.l.length}/${n}${g.l.length>=n?` · makes iLv ${g.r===3?1:lv} · uses: ${use.map(i=>esc(i.name)+' (iLv '+i.lvl+')').join(', ')}`:''}<br>Cost: ${c} g${em?' + 1 Legend Ember':''}</span></div><button class="btn sm" data-a="smelt" data-r="${g.r}" data-w="${g.wt||''}" ${ok?'':'disabled'}>Smelt</button></div>`}).join('')||'<p class="sm mut">No found gear in this slot to smelt yet.</p>'}</div>`}
 function vArmOwned(f){
   const list=S.items.filter(i=>f==='all'||i.slot===f).sort((a,b)=>(!!a.on)-(!!b.on)||b.rar-a.rar||b.lvl-a.lvl);
-  return `<h2 style="margin-top:4px">Potion storage</h2><div class="card sm">${Object.entries(PO).filter(([k])=>S.pot[k]).map(([k,p])=>`${p.n} ×${S.pot[k]}`).join(' · ')||'<span class="mut">Empty — buy potions at the tavern.</span>'}</div>
+  return `<div class="card sm" style="margin-top:4px">Legend Embers: <b style="color:#ffab2e">${S.ember||0}</b> · Mirror Mirror: <b style="color:#7fd8ff">${S.mirror||0}</b> <span class="mut">(use from a hero sheet)</span></div><h2 style="margin-top:4px">Potion storage</h2><div class="card sm">${Object.entries(PO).filter(([k])=>S.pot[k]).map(([k,p])=>`${p.n} ×${S.pot[k]}`).join(' · ')||'<span class="mut">Empty — buy potions at the tavern.</span>'}</div>
   <h2>Gear <span class="mut sm">${S.items.length} items</span></h2>
   <div class="chips">${['all',...SLOTS].map(k=>`<button class="chip${f===k?' on':''}" data-a="bf" data-v="${k}">${k==='all'?'All':k==='legs'?'Pants / Skirt':SLN[k]}</button>`).join('')}</div>
-  <div class="list">${list.map(it=>{const o=hero(it.on);return `<button class="it" style="--rc:${RAR[it.rar].c}" data-a="item" data-id="${it.id}"><div><b style="color:${RAR[it.rar].c}">${esc(it.name)}</b>${it.shop?' <span class="tagt">Shop</span>':''}<span class="sm">${RAR[it.rar].n} ${it.slot==='weapon'?WT[it.wt]+' ('+WCL[it.wt]+(it.grit?', grit':'')+')':SLN[it.slot]} · iLv ${it.lvl}<br>${fmt(it.s)}</span></div><span class="sm mut">${o?'On '+esc(o.name):''}</span></button>`}).join('')||'<p class="mut">Nothing yet. Gear drops on expeditions.</p>'}</div>
-  <div class="row"><button class="btn ghost" data-a="sellc">Sell all unequipped Common gear</button></div>`}
+  <div class="list">${list.map(it=>{const o=hero(it.on);return `<button class="it" style="--rc:${RAR[it.rar].c}" data-a="item" data-id="${it.id}"><div><b style="color:${RAR[it.rar].c}">${it.lock?'🔒 ':''}${esc(it.name)}</b>${it.shop?' <span class="tagt">Shop</span>':''}<span class="sm">${it.pas&&it.pas.length?pasTxt(it)+'<br>':''}${RAR[it.rar].n} ${it.slot==='weapon'?WT[it.wt]+' ('+WCL[it.wt]+(it.grit?', grit':'')+')':SLN[it.slot]} · iLv ${it.lvl}<br>${fmt(it.s)}</span></div><span class="sm mut">${o?'On '+esc(o.name):''}</span></button>`}).join('')||'<p class="mut">Nothing yet. Gear drops on expeditions.</p>'}</div>
+  <div class="row"><button class="btn ghost" data-a="sellc">Sell all unequipped, unlocked Common gear</button></div><p class="sm mut">Tap an item to lock it, infuse it (level it up by feeding it other gear) or equip it.</p>`}
 
 const homeHeroes=()=>S.heroes.filter(h=>!inField(h.id)&&!h.away);
 const injured=h=>h.inj>S.day;
@@ -808,8 +835,8 @@ function heroSheet(h,view){
   return `<div class="mh">${h.main&&hasPor(h.cls)?ptall(h.cls,h.g,96):hav(h,64)}<div style="flex:1"><h3>${esc(h.name)}${h.main?' <i class="you">You</i>':''}</h3>${h.legend?`<p class="sm" style="margin:2px 0;color:var(--leg)">${esc(LEGK[h.legend].title)} · Legendary (+5% all stats)</p><p class="sm" style="margin:2px 0">Signature: <b>${LSP[h.legend].n}</b> — ${esc(LSP[h.legend].d)}</p>`:''}<p class="mut sm" style="margin:2px 0 6px">Lv ${h.lvl} ${c.n} · ${c.role} · ${h.g==='F'?'Female':'Male'} · Power ${power(s)}</p><div class="bar xp"><i style="width:${h.xp/need(h.lvl)*100}%"></i></div><span class="sm mut">XP ${h.xp}/${need(h.lvl)}</span></div></div>
   ${h.legend?`<p class="sm mut" style="margin:0 0 8px">${esc(LEGK[h.legend].bio)}</p>`:h.bio?`<p class="sm mut" style="margin:0 0 8px">${esc(h.bio)}</p>`:''}${!h.main?`<p class="sm" style="margin:0 0 8px">${rankOf(h)} · merit ${Math.round(h.merit||0)}${S.est&&S.rooms&&S.rooms[h.id]?` · ${ROOMN[S.rooms[h.id]]}`:''}${h.amb?` · Ambition: <b>${AMB[h.amb][0]}</b> — ${AMB[h.amb][1]}; when idle they ${AMB[h.amb][2]}.`:''}</p>`:''}${S.heroes.filter(o=>o.id!==h.id&&pairOf(h.id,o.id)).map(o=>{const pp=pairOf(h.id,o.id);return `<p class="sm" style="margin:0 0 6px;color:${pp.t==='riv'?'var(--red)':pp.t==='sw'?'var(--pink)':'var(--gold)'}">${PAIR[pp.t][0]} with ${esc(o.name)}${pp.t==='men'?(pp.m===h.id?' (teacher)':' (student)'):''}</p>`}).join('')}${(h.tt||{}).unb||(h.tt||{}).surv?`<p class="sm" style="margin:0 0 8px;color:var(--leg)">${(h.tt||{}).unb?'Unbroken':'Survivor'} — ${h.lvl-(h.hl??h.lvl)} levels survived under your banner.</p>`:!h.main?`<p class="sm mut" style="margin:0 0 8px">Joined at level ${h.hl??h.lvl} · ${h.lvl-(h.hl??h.lvl)} levels survived so far.</p>`:''}${h.rel&&hero(h.rel.of)?`<p class="sm" style="margin:0 0 8px;color:var(--gold)">${RELT[h.rel.k].lab(esc(hero(h.rel.of).name),h)}</p>`:''}${h.main?'':`<div class="note"><b>${TM[h.tmp].n}</b> — ${TM[h.tmp].d}<div class="bar lo" style="margin:6px 0 2px"><i style="width:${h.loy}%"></i></div><span class="sm">Loyalty ${Math.round(h.loy)}%${h.loy<25?' — may refuse orders when you are not with them':''}</span><br><span class="sm">Trait: ${h.tr.map(t=>TRN[t]).join(' + ')} (${h.tr.map(t=>'+'+(5/h.tr.length)+'% '+STN[t]).join(', ')})</span></div>`}
   <p class="sm mut" style="margin:10px 0 6px">${gTxt(h)}</p><p class="sm" style="margin:0 0 6px">Class passive: <b style="color:var(--gold)">${PAS[h.cls].n}</b> — ${PAS[h.cls].d}</p>
-  ${canPts?`<div class="note" style="border:1px solid var(--gold)"><b style="color:var(--gold)">${h.free} points to spend.</b> Tap + on a stat. <button class="btn ghost sm" data-a="autopts" data-id="${h.id}" style="margin-left:6px">Auto-spend</button></div>`:''}
-  <div class="stats" style="margin-top:8px">${ST.map(k=>`<div><span class="gr">${grade(h,k)}</span><b>${s[k]}</b><span>${STN[k]} · ${h.pts[k]||0} pts</span>${canPts?`<button data-a="pt" data-id="${h.id}" data-k="${k}" aria-label="Add a point to ${STN[k]}">+</button>`:''}</div>`).join('')}${SEC.map(k=>`<div><span class="gr">${sgrade(h.cls,k)}</span><b>${k==='sup'?'+':''}${s[k]}%</b><span>${STN[k]}</span></div>`).join('')}</div>
+  ${canPts?(()=>{const pa=pend(h),n=paN(pa);return `<div class="note" style="border:1px solid var(--gold)"><b style="color:var(--gold)">${h.free-n} of ${h.free} points left.</b> Use + and − to plan, then confirm. Nothing is saved until you press Confirm.<div class="row" style="margin-top:6px"><button class="btn sm" data-a="ptok" data-id="${h.id}" ${n?'':'disabled'}>Confirm ${n} point${n===1?'':'s'}</button><button class="btn ghost sm" data-a="ptr" data-id="${h.id}" ${n?'':'disabled'}>Reset</button><button class="btn ghost sm" data-a="autopts" data-id="${h.id}">Auto-spend all</button></div></div>`})():''}
+  <div class="stats" style="margin-top:8px">${ST.map(k=>{const pa=canPts?pend(h):{},q=pa[k]||0;return `<div><span class="gr">${grade(h,k)}</span><b>${s[k]}${q?` <span style="color:var(--grn)">+${Math.round(q*perPt(h,k))}</span>`:''}</b><span>${STN[k]} · ${h.pts[k]||0} pts${q?` <b style="color:var(--grn)">+${q}</b>`:''}</span>${canPts?`<span style="display:flex;gap:4px;margin-top:4px"><button data-a="ptm" data-id="${h.id}" data-k="${k}" aria-label="Remove a planned point from ${STN[k]}" ${q?'':'disabled'} style="position:static">−</button><button data-a="pt" data-id="${h.id}" data-k="${k}" aria-label="Plan a point in ${STN[k]}" ${paN(pa)<h.free?'':'disabled'} style="position:static">+</button></span>`:''}</div>`}).join('')}${SEC.map(k=>`<div><span class="gr">${sgrade(h.cls,k)}</span><b>${k==='sup'?'+':''}${s[k]}%</b><span>${STN[k]}</span></div>`).join('')}</div>
   <p class="sm mut">Grows by itself each level: ${ST.map(k=>`${STN[k]} +${Math.round(grow(h.cls,k)*10)/10}`).join(' · ')}${canPts?`<br>Each point: ${ST.map(k=>`${STN[k]} +${Math.round(perPt(h,k)*10)/10}`).join(' · ')}`:''}</p>
   <h4>Moves <span class="sm mut">(${h.mv.length}/4 equipped · ${c.x3?`may take 3 ${c.x3==='O'?'offense':'defense'}`:'2 offense + 2 defense'})</span></h4>
   <p class="sm mut" style="margin:-4px 0 8px">Tap a move to equip it; if that slot type is full, it swaps out the other one. Plus a free basic attack that deals physical or special damage — whichever of ATK or SP.ATK is higher${h.gear.weapon&&item(h.gear.weapon)?.grit?' (grit with your grit weapon)':''} — and refills 10% of Stamina and Energy.</p>
@@ -820,21 +847,35 @@ function heroSheet(h,view){
   <h4>Gear</h4><div class="gear">${SLOTS.map(k=>{const it=item(h.gear[k]);return `<button class="slot" data-a="slot" data-id="${h.id}" data-s="${k}" ${field?'disabled':''}><span class="sl">${slotName(k,h)}${k==='weapon'?' · '+WT[c.w]:''}</span>${it?`<b style="color:${RAR[it.rar].c}">${esc(iname(it,h))}</b><span class="sm">${fmt(it.s)}</span>`:'<span class="sm mut">Empty</span>'}<span class="sm" style="color:${spare(h,k)?'var(--gold)':'var(--mut)'}">${spare(h,k)?spare(h,k)+' spare item(s) fit — tap to compare':'No spare items'}</span></button>`}).join('')}</div>
   ${field?'<p class="sm mut">Moves and gear are locked while this hero is out on an expedition.</p>':`<div class="row" style="margin-top:8px"><button class="btn ghost sm" data-a="aeq" data-id="${h.id}">Auto-equip best gear</button></div>`}
   ${mates.length?`<h4>Relationships</h4><div class="sm">${mates.map(o=>`${esc(o.x.name)}: <b style="color:${o.v>=25?'var(--grn)':o.v<=-25?'var(--red)':'var(--mut)'}">${bondName(o.v)}</b> (${o.v})`).join('<br>')}</div><p class="sm mut">Friends in the same party give up to +3% to all stats; friction up to −3%.</p>`:''}
-  <div class="row">${!field?`<button class="btn ghost" data-a="respec" data-id="${h.id}">Respec (${25*h.lvl} g)</button>`:''}${!h.main&&!field?`<button class="btn ghost" data-a="dismiss" data-id="${h.id}">${UI.cf==='d'+h.id?'Tap again to dismiss':'Dismiss'}</button>`:''}<button class="btn ghost" data-a="close">Close</button></div>`}
+  <div class="row">${!field?`<button class="btn ghost" data-a="respec" data-id="${h.id}" ${rsMode(h)==='mirror'&&!(S.mirror>0)?'disabled':''}>${rsLabel(h)}</button>`:''}${!h.main&&!field?`<button class="btn ghost" data-a="dismiss" data-id="${h.id}">${UI.cf==='d'+h.id?'Tap again to dismiss':'Dismiss'}</button>`:''}<button class="btn ghost" data-a="close">Close</button></div>`}
 const openHero=(id,keep)=>{const h=hero(id);if(h)modal(heroSheet(h),keep)};
-function openRespec(id){const h=hero(id),R0=UI.rsp||(UI.rsp={id,bd:h.bd||'a'}),c=25*h.lvl;
-  modal(`<h3>Respec ${esc(h.name)}</h3><p class="sm mut">Every point goes back to be spent again (${spent(h)+h.free} in total). You can respec as often as you like; it costs 25 g per level. ${h.main?'':'Future level-ups still place points automatically.'}</p>
+const rsMode=h=>h.lvl<=5?'free':!h.rs1?'gold':'mirror';
+const rsLabel=h=>({free:'Re-spend (free until level 5)',gold:'Re-spend (one time, 50 g)',mirror:`Use Mirror Mirror (${S.mirror||0})`})[rsMode(h)];
+function openRespec(id){const h=hero(id),R0=UI.rsp||(UI.rsp={id,bd:h.bd||'a',tr:(h.tr||[])[0]||''}),mode=rsMode(h);
+  modal(`<h3>${mode==='mirror'?'Mirror Mirror':'Re-spend'}: ${esc(h.name)}</h3><p class="sm mut">Every point goes back to be spent again (${spent(h)+h.free} in total), and you can pick a new build. ${mode==='free'?'Free while the hero is level 5 or below.':mode==='gold'?'<b>This is the hero\'s one cheap re-spend (50 g).</b> After this, only a Mirror Mirror can change their build and points again.':'Uses one Mirror Mirror. You can also choose a new trait.'} ${h.main?'':'Future level-ups still place points automatically.'}</p>
   <h4>Build</h4><div class="seg bds">${BDK.map(b=>`<button class="btn ${R0.bd===b?'':'ghost'}" data-a="rsbd" data-v="${b}" style="font-size:14px;line-height:1.2;padding:6px 8px">${BDN[h.g][b]}<br><span style="font-weight:500;font-size:12px">+10% ${BD[h.g][b].map(k=>STN[k]).join(' & ')}</span></button>`).join('')}</div>
-  <div class="row"><button class="btn" data-a="rsok">Reset all points · ${c} g</button><button class="btn ghost" data-a="rsno">Cancel</button></div>`)}
+  ${mode==='mirror'?`<h4>Trait</h4><div class="seg bds">${traitPool(h.cls).map(t=>`<button class="btn ${R0.tr===t?'':'ghost'}" data-a="rstr" data-v="${t}" style="font-size:14px;padding:6px 8px">${TRN[t]}<br><span style="font-weight:500;font-size:12px">+5% ${STN[t]}</span></button>`).join('')}</div>`:''}
+  <div class="row"><button class="btn" data-a="rsok">${mode==='free'?'Reset all points (free)':mode==='gold'?'Reset all points · 50 g':'Use Mirror Mirror'}</button><button class="btn ghost" data-a="rsno">Cancel</button></div>`)}
 function openSlot(hid,slot){const h=hero(hid),cur=item(h.gear[slot]),base=power(stats(h));
+  const hi=S.items.filter(i=>!i.on&&i.slot===slot&&(i.slot!=='weapon'||i.wt===CL[h.cls].w)&&i.lvl>h.lvl).length;
   const list=S.items.filter(i=>!i.on&&i.slot===slot&&fits(i,h)).map(i=>({i,d:power(stats(h,{over:{[slot]:i.id}}))-base})).sort((a,b)=>b.d-a.d);
-  modal(`<h3>${slotName(slot,h)} for ${esc(h.name)}</h3><p class="sm mut">${slot==='weapon'?CL[h.cls].n+'s use a '+WT[CL[h.cls].w]+'. Grit versions split their power between ATK and SP.ATK and make the basic attack grit.':'Any class can wear this.'}</p>
+  modal(`<h3>${slotName(slot,h)} for ${esc(h.name)}</h3><p class="sm mut">${slot==='weapon'?CL[h.cls].n+'s use a '+WT[CL[h.cls].w]+'. Grit versions split their power between ATK and SP.ATK and make the basic attack grit.':'Any class can wear this.'} Heroes can only equip gear up to their own level.${hi?` (${hi} item${hi>1?'s':''} here need a higher level.)`:''}</p>
   ${cur?`<div class="it" style="--rc:${RAR[cur.rar].c}"><div><span class="sm mut">Equipped</span><b style="color:${RAR[cur.rar].c}">${esc(iname(cur,h))}</b><span class="sm">${fmt(cur.s)}</span></div><button class="btn ghost sm" data-a="uneq" data-id="${hid}" data-s="${slot}">Unequip</button></div>`:''}
   <div class="list">${list.map(({i,d})=>`<div class="it" style="--rc:${RAR[i.rar].c}"><div><b style="color:${RAR[i.rar].c}">${esc(iname(i,h))}</b><span class="sm">${RAR[i.rar].n} · iLv ${i.lvl} · ${fmt(i.s)}</span></div><div style="text-align:right"><span class="d ${d>=0?'up':'dn'}">${d>=0?'+':''}${d}</span><br><button class="btn sm" data-a="eq" data-id="${hid}" data-i="${i.id}">Equip</button></div></div>`).join('')||'<p class="mut">No spare items for this slot.</p>'}</div>
   <div class="row"><button class="btn ghost" data-a="hero" data-id="${hid}">Back</button></div>`)}
+function openInfuse(id){const t=item(id);if(!t)return close();const fs=S.items.filter(f=>canFood(f,t)).sort((a,b)=>a.rar-b.rar||a.lvl-b.lvl),cap=t.lvl>=topLvl();
+  const grp=[0,1,2,3].filter(r=>r<=t.rar).map(r=>{const l=fs.filter(f=>f.rar===r);return l.length?`<button class="btn ghost sm" data-a="feed" data-id="${t.id}" data-r="${r}" ${cap?'disabled':''}>Feed all ${RAR[r].n}s (${l.length}, +${l.reduce((a,f)=>a+foodXP(f),0)} XP)</button>`:''}).join('');
+  modal(`<h3 style="color:${RAR[t.rar].c}">Infuse: ${esc(t.name)}</h3><p class="sm mut">Feed gear of the same or a lower rarity into this item to level it up. Food XP = 5 × its level, doubled for each rarity above Common. Equipped and locked items are never used. Items can't go above your strongest hero's level (Lv ${topLvl()}).</p>
+  <p><b>Level ${t.lvl}</b> · XP ${t.xp||0}/${inNeed(t)}</p><div class="bar"><i style="width:${Math.round(100*(t.xp||0)/inNeed(t))}%;background:var(--gold)"></i></div>
+  ${cap?'<p class="note sm">This item is at your strongest hero\'s level. Level a hero up to infuse it further.</p>':''}
+  <div class="row" style="flex-wrap:wrap">${grp||'<span class="sm mut">No spare gear to feed. Drops, the armoury shop and smelting give more.</span>'}</div>
+  <div class="list" style="max-height:40vh;overflow:auto">${fs.slice(0,40).map(f=>`<div class="it" style="--rc:${RAR[f.rar].c}"><div><b style="color:${RAR[f.rar].c}">${esc(f.name)}</b><span class="sm">${RAR[f.rar].n} · iLv ${f.lvl} · +${foodXP(f)} XP</span></div><button class="btn ghost sm" data-a="feed" data-id="${t.id}" data-f="${f.id}" ${cap?'disabled':''}>Feed</button></div>`).join('')}</div>
+  <div class="row"><button class="btn ghost" data-a="item" data-id="${t.id}">Back to item</button><button class="btn ghost" data-a="close">Close</button></div>`)}
 function openItem(id){const it=item(id);if(!it)return close();const o=hero(it.on);
   const cands=S.heroes.filter(h=>fits(it,h)&&!inField(h.id)).map(h=>({h,d:power(stats(h,{over:{[it.slot]:it.id}}))-power(stats(h))})).sort((a,b)=>b.d-a.d);
-  modal(`<h3 style="color:${RAR[it.rar].c}">${esc(it.name)}</h3><p class="sm mut">${RAR[it.rar].n} ${it.slot==='weapon'?WT[it.wt]+' · '+WCL[it.wt]+' only'+(it.grit?' · grit':''):SLN[it.slot]} · iLv ${it.lvl}</p><p>${fmt(it.s)}</p>
+  modal(`<h3 style="color:${RAR[it.rar].c}">${esc(it.name)}</h3><p class="sm mut">${RAR[it.rar].n} ${it.slot==='weapon'?WT[it.wt]+' · '+WCL[it.wt]+' only'+(it.grit?' · grit':''):SLN[it.slot]} · iLv ${it.lvl} · requires hero Lv ${it.lvl}${it.lock?' · 🔒 locked':''}</p><p>${fmt(it.s)}</p>${it.pas&&it.pas.length?`<p class="sm">${pasTxt(it)}</p>`:''}
+  <div class="bar" style="margin:4px 0"><i style="width:${Math.round(100*(it.xp||0)/inNeed(it))}%;background:var(--gold)"></i></div><p class="sm mut" style="margin:0 0 8px">Infuse XP ${it.xp||0}/${inNeed(it)} to level ${it.lvl+1}${it.lvl>=topLvl()?' (at your strongest hero\'s level: can\'t go higher yet)':''}</p>
+  <div class="row"><button class="btn sm" data-a="infuse" data-id="${it.id}">Infuse</button><button class="btn ghost sm" data-a="lock" data-id="${it.id}">${it.lock?'Unlock':'Lock'}</button></div>
   ${o?`<p class="sm">Equipped by <b>${esc(o.name)}</b></p><div class="row">${inField(o.id)?'':`<button class="btn ghost" data-a="uneq" data-id="${o.id}" data-s="${it.slot}" data-back="item" data-i="${it.id}">Unequip</button>`}<button class="btn ghost" data-a="close">Close</button></div>`:
   `<h4>Equip on</h4><div class="list">${cands.map(({h,d})=>`<button class="it" style="--rc:${CL[h.cls].col}" data-a="eq" data-id="${h.id}" data-i="${it.id}" data-back="arm"><div style="display:flex;gap:8px;align-items:center">${hav(h,32)}<span><b>${esc(h.name)}</b><span class="sm">Lv ${h.lvl} ${CL[h.cls].n}</span></span></div><span class="d ${d>=0?'up':'dn'}">${d>=0?'+':''}${d}</span></button>`).join('')||'<p class="mut">No one at the tavern can use this.</p>'}</div>
   <div class="row"><button class="btn ghost" data-a="sell" data-id="${it.id}">Sell for ${sellv(it)} g</button><button class="btn ghost" data-a="close">Close</button></div>`}`)}
@@ -890,7 +931,7 @@ function mkDisp(){const d=pick(DM),ti=pick([0,0,1,1,2]),sl=RI(1,3),L=Math.max(1,
 function dChance(m,ids){if(!ids.length)return 0;const pw=ids.reduce((a,id)=>a+power(stats(hero(id))),0),fit=m.cls.length&&ids.some(id=>m.cls.includes(hero(id).cls))?.1:0;return clamp(.15+.65*pw/m.pw+fit,.05,.97)}
 function resolveDispatch(rep){S.dact=(S.dact||[]).filter(a=>{if(a.until>S.day)return true;const ok=Math.random()<a.ch,m=a.m,hs=a.ids.map(hero).filter(Boolean);
   for(const h of hs){h.away=null;addXP(h,Math.ceil(need(h.lvl)*(ok?m.xp:m.xp/2)),rep);if(Math.random()<(ok?.05:.3)){h.inj=S.day+RI(2,4);rep.push(`${esc(h.name)} was injured on the ${esc(m.n)} mission and needs rest until day ${h.inj}.`)}}
-  let gear='';if(ok){S.gold+=m.g;S.dispOK=(S.dispOK||0)+1;for(const h of hs)h.merit=(h.merit||0)+3*(m.ti+1);if(Math.random()<m.gc){const it=drop(m.L,.6+m.ti*.4,hs.map(h=>h.cls));S.items.push(it);gear=` and found <span style="color:${RAR[it.rar].c}">${esc(it.name)}</span>`}}
+  let gear='';if(ok){S.gold+=m.g;S.dispOK=(S.dispOK||0)+1;for(const h of hs)h.merit=(h.merit||0)+3*(m.ti+1);if(Math.random()<m.gc){const it=drop(m.L,1,hs.map(h=>h.cls));S.items.push(it);gear=` and found <span style="color:${RAR[it.rar].c}">${esc(it.name)}</span>`}}
   rep.push(`<b>${esc(m.n)}</b> (${hs.map(h=>esc(h.name)).join(', ')}): ${ok?`<b style="color:var(--grn)">success</b> — +${m.g} g${gear}.`:'<b style="color:var(--red)">failed</b> — they came back with half the experience and no pay.'}`);return false})}
 const EST=[null,{n:'Old Farmhouse',cost:600,suite:0,priv:2,shared:4},{n:'Manor House',cost:1500,suite:1,priv:3,shared:6},{n:'Fortified Manor',cost:3500,suite:2,priv:5,shared:8},{n:'Grand Estate',cost:7000,suite:4,priv:8,shared:10}];
 const FAC={yard:{n:'Training Yard',cost:800,d:'Heroes training at home gain 10% of a level per day instead of 5%.'},inf:{n:'Infirmary',cost:600,d:'Injuries heal twice as fast.'},kit:{n:'Kitchen',cost:500,d:'Daily estate expenses are 30% lower.'},stw:{n:'Scout Tower',cost:700,d:'Scouting takes one day less (at least one).'},hall:{n:'Trophy Hall',cost:400,d:'Shows off your titles and honours the fallen. +1 renown a day.'}};
@@ -906,10 +947,10 @@ const TASKS={auto:'Follows their ambition',focus:'Focused training (2 stats)',tr
 const stL=(z,st)=>z.tower?2+Math.floor((st-1)*EK.tw):z.endless?z.lvl+(st-1):z.lvl+Math.floor((st-1)*.6);
 const MUL={atk:1,def:1,sat:1,sdf:1,spd:1};
 function S_(u,k){let v=u.s[k];const fx=u.fx.filter(f=>f.k===k),add=fx.reduce((a,f)=>a+f.v,0),fl=fx.reduce((a,f)=>a+(f.f||0),0);let r=MUL[k]?Math.max(v*.1,v*(1+add)+fl):v+add*100;
-  if(!u.side){if(u.cls==='paladin'&&u.tn&&(k==='def'||k==='sdf'))r*=1+Math.min(7,u.tn)/100;else if(u.cls==='mage'&&u.af&&k==='sat')r*=1+u.af/100;else if(k==='crit'&&u.de)r+=u.de}return r}
+  if(!u.side){if(u.cls==='paladin'&&u.tn&&(k==='def'||k==='sdf'))r*=1+Math.min(7,u.tn)/100;else if(u.cls==='mage'&&u.af&&k==='sat')r*=1+u.af/100;else if(k==='crit'&&u.de)r+=u.de;if(k==='spd'&&u.gp&&u.gp.qck&&B&&B.round===1)r*=1+u.gp.qck/100}return r}
 const nm=u=>`<b class="${u.side?'e':'h'}">${esc(dn(u))}</b>`;
 function mkHU(h,p){const r=p.run,s=stats(h,{bond:bondBonus(h.id,p.mem),bl:r.bl}),w=item(h.gear.weapon);
-  return{side:0,id:h.id,h,name:h.name,cls:h.cls,s,max:s.hp,hp:r.down[h.id]?0:Math.min(r.hp[h.id],s.hp),sta:Math.min(r.sta[h.id],s.sta),ene:Math.min(r.ene[h.id],s.ene),fx:[],shield:0,taunt:0,grit:!!(w&&w.grit),moves:h.mv.map(i=>CL[h.cls].mv[i]),main:h.main,lg:h.legend||null,row:rowOf(p,h.id),rcrit:p.mem.some(m=>m!==h.id&&pairOf(h.id,m)?.t==='riv')?5:0}}
+  return{side:0,id:h.id,h,name:h.name,cls:h.cls,s,max:s.hp,hp:r.down[h.id]?0:Math.min(r.hp[h.id],s.hp),sta:Math.min(r.sta[h.id]+(gpOf(h).clr||0),s.sta),ene:Math.min(r.ene[h.id]+(gpOf(h).clr||0),s.ene),fx:[],shield:0,taunt:0,grit:!!(w&&w.grit),moves:h.mv.map(i=>CL[h.cls].mv[i]),main:h.main,lg:h.legend||null,gp:gpOf(h),row:rowOf(p,h.id),rcrit:p.mem.some(m=>m!==h.id&&pairOf(h.id,m)?.t==='riv')?5:0}}
 function mkEU(f,L,boss,ps=4){const a=(EK.a0+EK.a1*(L-1))*f[3]*(boss?1.12:f[8]==='A'?.8:1);
   const s={hp:Math.round((EK.hp0+EK.hp1*(L-1))*f[2]*(boss?1.2+.25*Math.min(5,ps):1)),atk:Math.round(a),sat:Math.round(a),def:Math.round((EK.d0+EK.d1*(L-1))*f[4]),sdf:Math.round((EK.d0+EK.d1*(L-1))*f[5]),spd:Math.round(f[6]*(1+.125*(L-1))),crit:5,cd:150,ls:0};
   return{side:1,boss,cnt0:1,alive:1,name:f[0],dt:f[1],role:f[8],amb:f[8]==='A',s,max:s.hp,hp:s.hp,bar:60,bmax:100,mv:EM[f[7]],fx:[],shield:0,taunt:0,row:'F'}}
@@ -917,23 +958,25 @@ function addFx(u,list,mul=1,from=null){for(const[k,v0,n]of list){if(from){const 
 const healPow=u=>u.cls==='paladin'?S_(u,'sdf'):S_(u,'sat');
 const supM=u=>u.side?1:1+(u.s.sup||0)/100;
 function tick(u){for(const f of u.fx)f.n--;u.fx=u.fx.filter(f=>f.n>0);if(u.taunt>0)u.taunt--;
-  if(u.side)return;u.tn=(u.tn||0)+1;if(u.cls==='archer'){u.de=u.wh?0:Math.min(10,(u.de||0)+2);u.wh=0}
+  if(u.side)return;u.tn=(u.tn||0)+1;if(u.gp&&u.gp.rgn&&u.hp>0)hpHeal(u,u.max*u.gp.rgn/100,1);if(u.cls==='archer'){u.de=u.wh?0:Math.min(10,(u.de||0)+2);u.wh=0}
   if(u.lg==='aldous'){let t=0;for(const a of live(B.H))t+=hpHeal(a,a.max*.02,1);if(t)B.log.push(`${nm(u)}'s Roadside Grace mends the party for ${t}`)}}
 const hcrit=u=>!u.side&&Math.random()*100<S_(u,'crit')?1+(u.s.cd-100)/200:1;
 const mercy=(u,t)=>!u.side&&u.cls==='cleric'&&t.hp/t.max<.3?1.25:1;
 function hpHeal(u,amt,quiet){amt=Math.round(Math.min(amt,u.max-u.hp));if(amt<=0||u.hp<=0)return 0;u.hp+=amt;if(!quiet){u.fxt='+'+amt;u.fxc='heal'}return amt}
 function damage(a,t,o){
   if(t.hp<=0)return 0;
-  const dodge=clamp((S_(t,'spd')/Math.max(1,S_(a,'spd'))-1)*10,0,20);
+  const dodge=clamp((S_(t,'spd')/Math.max(1,S_(a,'spd'))-1)*10+(t.gp&&t.gp.eva||0),0,20);
   if(Math.random()*100<dodge){t.fxt='Miss';t.fxc='miss';B.log.push(`${nm(t)} dodges ${nm(a)}'s attack`);return 0}
   const b=o.b||{},ty=o.t;let A,D;
   if(ty==='P'){A=S_(a,'atk')*(1+(b.atk||0));D=S_(t,'def')}
   else if(ty==='S'){A=S_(a,'sat')*(1+(b.sat||0));D=S_(t,'sdf')}
   else{A=(S_(a,'atk')*(1+(b.atk||0))+S_(a,'sat')*(1+(b.sat||0)))/2;D=Math.min(S_(t,'def'),S_(t,'sdf'))}
+  if(a.gp&&a.gp.prc)D*=1-a.gp.prc/100;
   let raw=2.2*A*(o.m||1)*A/(A+D)*R(.92,1.08)*(a.side===1&&a.cnt0>1?pm(a.alive):1)*(o.aoe&&(t.side===0||B.z.smart)?ROWM[t.row||'F']:1)*(a.side===0&&MELEE[a.cls]?MPENC[a.cls][a.row||'F']:1);
+  if(a.gp){if(a.gp.exe&&t.hp<t.max*.3)raw*=1+a.gp.exe/100;if(a.gp.foc&&ty!=='P')raw*=1+a.gp.foc/100;if(a.gp.opn&&!a.opd){a.opd=1;raw*=1+a.gp.opn/100}}if(t.gp&&t.gp.grd)raw*=1-Math.min(25,t.gp.grd)/100;
   if(a.lg==='kestrel'&&t.hp<t.max*.5)raw*=1.1;if(a.lg==='orrin'&&o.aoe)raw*=1.15;if(a.lg==='grumm'&&t.boss)raw*=1.15;
   if(t.side===0&&t.row!=='F'&&B.H.some(x=>x.lg==='brannoc'&&x.hp>0&&x.row==='F'))raw*=.95;
-  let crit=Math.random()*100<S_(a,'crit')+(o.cr||0)+(a.rcrit||0);
+  let crit=Math.random()*100<Math.min(75,S_(a,'crit')+(o.cr||0)+(a.rcrit||0));
   if(a.side===0){if(a.cls==='rogue'&&!a.ambd){a.ambd=1;crit=true}if(a.nk){a.nk=0;crit=true}}
   if(crit)raw*=(a.s.cd+(o.cdb||0))/100;
   raw=Math.max(1,Math.round(raw));let ab=0;
@@ -943,7 +986,8 @@ function damage(a,t,o){
   if(t.side===0)t.wh=1;
   t.hp=Math.max(0,t.hp-raw);t.fxt=raw?'-'+raw:'Blocked';t.fxc=crit?'crit':'';t.hit=1;
   let ls=S_(a,'ls')+(o.ls||0);if(a.side===0&&a.cls==='berserker'){const q=a.hp/a.max;ls+=q<.25?10:q<.5?6:q<.7?3:0}
-  if(ls>0&&raw>0){hpHeal(a,raw*ls/100,1);}
+  ls=Math.min(30,ls);if(ls>0&&raw>0){hpHeal(a,raw*ls/100,1);}
+  if(t.gp&&t.gp.thn&&a.side===1&&raw>0&&a.hp>1){const th=Math.min(a.hp-1,Math.round(raw*t.gp.thn/100));a.hp-=th}
   if(a.lg==='morwenna'&&raw>0){const w=live(B.H).filter(x=>x.hp<x.max);if(w.length)hpHeal(w.reduce((x,y)=>y.hp/y.max<x.hp/x.max?y:x),raw*.08,1)}
   B.log.push(`${nm(a)} ${o.verb||'hits'} ${nm(t)} for <b>${raw}</b> <span class="t${ty}">${TN[ty].toLowerCase()}</span>${crit?' <i class="crit">CRIT</i>':''}${ab?` (${ab} blocked)`:''}${t.hp<=0?` — ${esc(t.name)} ${t.side?'is defeated':t.main?'is downed':'falls'}!`:''}`);
   if(a.side===0&&B.st[a.id])B.st[a.id].dmg+=raw;if(t.side===0&&B.st[t.id])B.st[t.id].took+=raw;
@@ -1110,10 +1154,10 @@ async function runStage(p,rep){
   for(const id of alive){const h=hero(id),sm=p.mem.find(m=>m!==id&&pairOf(id,m)?.t==='men'&&pairOf(id,m).st===id);addXP(h,Math.round(xp*(sm?1.25:1)),lv);loyAdd(h,h.tmp==='proud'?1:2);const x=res.st[id]||{};h.merit=(h.merit||0)+(res.boss?5:2)+((x.dmg||0)+(x.heal||0)*1.5)/2000}
   for(let i=0;i<p.mem.length;i++)for(let j=i+1;j<p.mem.length;j++){const k=bk(p.mem[i],p.mem[j]);S.pb=S.pb||{};S.pb[k]=(S.pb[k]||0)+1}
   for(let i=0;i<p.mem.length;i++)for(let j=i+1;j<p.mem.length;j++){const a=p.mem[i],b=p.mem[j],v=bond(a,b);setBond(a,b,v+(v>=-10?3:-2))}
-  const cls=p.mem.map(id=>hero(id).cls),luck=zr*.3;let found=[];
-  if(res.boss){found=[drop(res.L,luck+.8,cls),drop(res.L,luck+.8,cls),drop(res.L,luck+1.4,cls)];r.gold+=120*(zr+1);if(!z.tower&&!z.endless&&(r.diff??1)===3&&Math.random()<1/8){S.ember=(S.ember||0)+1;rep.push(`<b style="color:#ffab2e">A Legend Ember glows among the boss's remains!</b> (Smelt it with 7 Epic items in the Armory to forge a Legendary.)`)}}
-  else if(Math.random()<.5)found.push(drop(res.L,luck,cls));
-  let rare='';if(Math.random()<DF.rr){const it=drop(res.L,luck+1.6,cls);found.push(it);rare=` <b style="color:${RAR[it.rar].c}">Rare find!</b>`}
+  const cls=p.mem.map(id=>hero(id).cls),dk=z.tower?(r.stage<30?1:r.stage<70?2:3):(r.diff??1);let found=[];
+  if(res.boss){found=[drop(res.L,dk,cls,1),drop(res.L,dk,cls,1),drop(res.L,dk,cls,1)];r.gold+=120*(zr+1);if(!z.tower&&(r.diff??1)>=2&&Math.random()<Math.min(.25,.25*res.L/100)*((r.diff??1)===3?1:.5)){S.mirror=(S.mirror||0)+1;rep.push(`<b style="color:#7fd8ff">A Mirror Mirror shimmers among the spoils!</b> (Use it on a hero sheet to redo their build, points and trait.)`)}if(!z.tower&&!z.endless&&(r.diff??1)===3&&res.L>=20&&Math.random()<1/8){S.ember=(S.ember||0)+1;rep.push(`<b style="color:#ffab2e">A Legend Ember glows among the boss's remains!</b> (Smelt it with 7 Epic items in the Armory to forge a Legendary.)`)}}
+  else if(Math.random()<.5)found.push(drop(res.L,dk,cls));
+  let rare='';if(Math.random()<DF.rr){const it=drop(res.L,dk,cls,1);found.push(it);rare=` <b style="color:${RAR[it.rar].c}">Rare find!</b>`}
   r.items.push(...found);
   let potTxt='';if(Math.random()<.35&&bagN(p)<10){const k=pick(Object.keys(PO));p.bag[k]=(p.bag[k]||0)+1;potTxt=`, found a ${PO[k].n}`}
   rep.push(`<b>${esc(p.name)}</b> won ${where} (${DF.n}, ${res.kills} defeated)${rare}: +${gold} g, +${rn} renown, +${xp} XP each${found.length?', loot: '+found.map(i=>`<span style="color:${RAR[i.rar].c}">${esc(i.name)}</span>`).join(', '):''}${potTxt}.`);
@@ -1184,11 +1228,12 @@ async function endDay(){
   ${news.length?`<h4>At the tavern</h4>${news.map(x=>`<p>${x}</p>`).join('')}`:''}<h4>${S.est?'Night at the estate':'Night at the tavern'}</h4><p>${home.length} hero(es) stayed home. ${S.est?`Estate expenses: <b style="color:var(--gold)">${cost} g</b>.`:`Lodging: <b style="color:var(--gold)">${cost} g</b>.`}${jobs?` Odd jobs earned <b style="color:var(--gold)">${jobs} g</b>.`:''}${unpaid.length?` <b style="color:var(--red)">Couldn't pay for ${unpaid.map(h=>esc(h.name)).join(', ')}</b> — loyalty −5%.`:''}</p>${train.map(x=>`<p>${x}</p>`).join('')}
   <p class="sm mut">Renown: ${rankTxt()}</p><div class="row"><button class="btn" data-a="close">Day ${S.day} begins</button></div></div>`)}
 
-const VER='0.16.1';
+const VER='0.17.0';
 const PATCHES=[
+{v:'0.17.0',d:'21 Dec 2026',n:['Spending points is now safe: plan with + and −, then press Confirm. Nothing is saved until you confirm, and Reset undoes your plan.','Re-spends: free up to level 5, then one re-spend for 50 g. After that, use a Mirror Mirror, a rare find from Hard and Extreme bosses (more common at higher levels, up to 1 in 4 at level 100 on Extreme). It redoes a hero\'s build and points and lets you choose a new trait.','Gear levels: heroes can only equip gear up to their own level (gear already equipped stays on). Level gear up with the new Infuse: feed it other gear of the same or a lower rarity. Lock items to keep them safe.','New drop tables: Easy drops Commons and Uncommons, Medium adds Rares, Hard adds Epics, and Extreme has the best odds. Bosses double the Rare and Epic chances.','Epic gear now has 1 special passive and Legendary gear 2 (for example life steal, crit, pierce, guard, thorns, evasion, regeneration). Existing Epic and Legendary gear has received its passives. Caps: life steal 30%, crit 75%, dodge 20%, damage reduction 25%.','Legend Embers now drop only from Extreme bosses of level 20+, Legendary smelting needs Epics of level 20+, and a new Legendary starts at level 1.','The armoury shop now makes gear to order: Common, Uncommon or Rare, any level up to your strongest hero\'s, priced by how much it would cost to build up.']},
 {v:'0.16.1',d:'20 Dec 2026',n:['Warrior portraits added (male and female), so every class now has a portrait for your own hero.']},
 {v:'0.16.0',d:'20 Dec 2026',n:['Character portraits for your own hero: painted male and female portraits for the Paladin, Berserker, Archer, Rogue, Mage and Cleric. They appear on the creation screen, your hero sheet, your company card, party lists and battle tiles. The Warrior portraits are coming in a later update.']},
-{v:'0.15.0',d:'20 Dec 2026',n:['Tabs everywhere: Company (Heroes, Titles, Records), Tavern (Recruits, Notice board, Shop), Expeditions (Parties, Dispatch, At the tavern) and Armory (Owned, Shop, Smelting).','An End day button now sits in the top bar on every page.','Sort heroes and tavern recruits by level (highest or lowest first), class or gender. The tavern shop can be filtered to consumables or training supplies. Lodging cost is shown at the top of the tavern.','Training rework: following their ambition, a hero trains their build\'s best stats at 15 points a day (25 with a Training Yard); fully trained heroes take odd jobs for both gold and XP. Focused training now covers 2 stats (or one stat twice). Heroes on dispatch missions and expeditions train +4 a day on the road, in their ambition stat or one you choose.','New armoury shop: fresh gear every day at your level, up to Uncommon, Rare or Epic as you grow. Never Legendary.','Smelting: 3 Common → Uncommon, 5 Uncommon → Rare, 5 Rare → Epic, 7 Epic + a Legend Ember → Legendary. Legendary gear no longer drops; Legend Embers come only from region bosses on Extreme (about 1 in 8).']},
+{v:'0.15.0',d:'20 Dec 2026',n:['Tabs everywhere: Company (Heroes, Titles, Records), Tavern (Recruits, Notice board, Shop), Expeditions (Parties, Dispatch, At the tavern) and Armory (Owned, Shop, Smelting).','An End day button now sits in the top bar on every page.','Sort heroes and tavern recruits by level (highest or lowest first), class or gender. The tavern shop can be filtered to consumables or training supplies. Lodging cost is shown at the top of the tavern.','Training rework: following their ambition, a hero trains their build\'s best stats at 15 points a day (25 with a Training Yard); fully trained heroes take odd jobs for both gold and XP. Focused training now covers 2 stats (or one stat twice). Heroes on dispatch missions and expeditions train +4 a day on the road, in their ambition stat or one you choose.','New armoury shop: fresh gear every day at your level, up to Uncommon, Rare or Epic as you grow. Never Legendary.','Smelting: 3 Common → Uncommon, 5 Uncommon → Rare, 5 Rare → Epic, 7 Epic + a Legend Ember → Legendary. Legendary gear no longer drops; Legend Embers come only from Extreme region bosses of level 20+ (about 1 in 8), and the 7 Epics must be level 20+.']},
 {v:'0.14.0',d:'20 Dec 2026',n:['New look: 4 themes. Light (parchment, the new default), Dark (the old look), Blue and Red. Change it any time under Theme on the Company tab; your choice is remembered on this device.','The Necromancer class has been retired. Any Necromancers in your company are now Mages: they keep their name, level, gear, bonds and training, and their points are refunded to spend again.','Morwenna Ashcroft is now a Mage. Her signature passive, Mire\'s Due: 8% of the damage her spells deal heals your most wounded ally.']},
 {v:'0.13.0',d:'19 Dec 2026',n:['Stat growth rework: every stat now grows by itself each level, faster for higher grades, so no stat stays stuck at its level-1 value. HP grows at least at grade B speed for every class. Your 10 points per level shape the hero on top (about half of all growth each). Existing heroes keep their points and simply get the new growth.','Speed rework: dodge now compares speeds as a ratio. 1.5× the attacker\'s speed = 5% dodge, 2× = 10%, 3× or more = 20%. Enemy speed grows with level in proportion, so fast and slow enemies keep their character, and slow heroes are no longer dodged more and more late in the game.','Two new builds for each gender. Men: Duelist (ATK + SPD) and Tempest (SP.ATK + SPD). Women: Sentinel (DEF + SPD) and Mistwalker (SP.DEF + SPD).','Enemies rebalanced for the new growth: more HP, DEF and damage. Assassin-type enemies hit a little softer, so they need about 3 hits to kill a level-matched back-row hero on Medium, though big packs and crits on Hard or Extreme can still finish one in a single blow.','The creation screen and hero sheets show how much each stat grows per level.']},
 {v:'0.12.0',d:'19 Dec 2026',n:['New hero creation screen: class cards show only the 8 main grades. Tap a class to see its role, what it is good for, its passive, level-1 stats, how much each point adds, and its crit, crit damage, life steal and Support.','Every class has a passive: Warrior Unyielding (one emergency shield per battle), Paladin Steadfast (+1% DEF and SP.DEF per turn, up to 7%), Berserker Bloodlust (more life steal at low HP), Archer Deadeye (crit builds while not hit), Rogue Ambush (first hit always crits), Mage Arcane Flow (SP.ATK builds with each spell), Cleric Mercy (stronger heals on badly hurt allies), Necromancer Soul Harvest (recovers when enemies fall).','Heals can now crit, using the healer\'s crit chance, for half the crit damage bonus.','New recruits only roll traits that help their class. Existing heroes keep their traits.','No more one-hire-per-day limit: hire as many as you can afford.','Seek a recruit: post a notice at the tavern for the class, gender, build and/or trait you want. 20–80 g a day (rising slowly with your level) and a fixed daily chance, better with higher renown.','Legends are harder to win: they only come to Respected companies from day 15, each needs a higher renown rank, and their conditions are about 50% bigger. Their bonus is now +5% to all stats plus a unique signature passive, so a well-trained recruit can come close.']},
@@ -1236,7 +1281,9 @@ const GUIDE=[
 ['The tavern','Heroes at the tavern train (5% of a level per day), take odd jobs for gold or XP, or scout regions (Rogues and Archers in 1 day, others 2). Everyone staying pays 5 g + 1 g per level a night. Hire as many recruits as you can afford. To find someone specific, post a Seek a recruit notice: choose class, gender, build and/or trait, pay a daily fee, and a match turns up when they see it (the more you ask for, the higher the fee and the lower the daily chance; higher renown makes it likelier).'],
 ['Loyalty and bonds','Recruits have a temperament and a loyalty gauge. They object when things look grim, with reasons for and against. Overruling them costs loyalty (how much depends on temperament). Below 25% they refuse orders unless you lead them in person. Heroes who adventure together grow close (up to +3% stats) or clash (down to −3%).'],
 ['Training','Training points (TP) boost a stat by 0.2% each: up to 88 per stat and 200 in total. A hero following their ambition trains their build\'s best stats automatically at 15 a day (25 with a Training Yard), then does odd jobs for both gold and XP once fully trained. Focused training lets you pick 2 stats (or the same one twice) at 3 each a day (5 with the Yard). Heroes on dispatch missions or expeditions keep training on the road: +4 a day in their ambition stat or one you choose.'],
-['Smelting','In the Armory, melt down found gear into the next rarity: 3 Common → Uncommon, 5 Uncommon → Rare, 5 Rare → Epic, 7 Epic + a Legend Ember → Legendary. Legendary gear never drops and is never sold: smelting is the only way. Legend Embers come only from region bosses on Extreme (about 1 in 8).'],
+['Gear levels and Infuse','Gear has a level (iLv) and a hero can only equip gear up to their own level. Level gear up in the Armory with Infuse: feed it gear of the same or a lower rarity. Food XP is 5 × its level, doubled for each rarity above Common; each level needs a little more. Lock items you want to keep safe from Feed all, smelting and selling. Drops by difficulty: Easy gives Commons and Uncommons, Medium adds Rares, Hard adds Epics, Extreme gives the best odds; bosses double the Rare and Epic chances. Epic gear has 1 special passive and Legendary gear has 2.'],
+['Re-spending and Mirror Mirror','Heroes can re-spend their points and change their build for free up to level 5, then once more for 50 g. After that, only a Mirror Mirror can: it also lets you choose a new trait. Mirror Mirrors drop from bosses on Hard and Extreme, more often at higher levels (up to 1 in 4 at level 100 on Extreme).'],
+['Smelting','In the Armory, melt down found gear into the next rarity: 3 Common → Uncommon, 5 Uncommon → Rare, 5 Rare → Epic, 7 Epic + a Legend Ember → Legendary. Legendary gear never drops and is never sold: smelting is the only way. Legend Embers come only from Extreme region bosses of level 20+ (about 1 in 8), and the 7 Epics must be level 20+.'],
 ['Class passives','Every class has a passive that is always on: Warrior Unyielding, Paladin Steadfast, Berserker Bloodlust, Archer Deadeye, Rogue Ambush, Mage Arcane Flow, Cleric Mercy. Each hero sheet explains theirs. Legendary heroes also have a signature passive of their own.'],
 ['Critical heals','Heals can crit too, using the healer\'s crit chance. A critical heal gets half the crit damage bonus (150% crit damage heals ×1.25, 200% heals ×1.5).'],
 ['Renown','Victories, conquests, town requests and bringing everyone home alive raise renown. Deaths and lost expeditions lower it. Higher ranks bring better recruits, more choice at the tavern and faster answers to your notices. Legendary heroes only come to Respected companies, from day 15 on, and each sets a condition before joining.'],
@@ -1270,9 +1317,12 @@ document.addEventListener('click',e=>{
   switch(a){
     case'sf':UI.sf=d.v;keep(render);break;
     case'smsl':UI.sm=d.v;keep(render);break;
+    case'shs':{const c=UI.sh;c[d.k]=d.k==='r'?+d.v:d.v;keep(render);break}
+    case'shl':{const c=UI.sh;c.l=Math.max(1,Math.min(topLvl(),c.l+ +d.v));keep(render);break}
+    case'shbuy':{const c=UI.sh,p=shopPrice(c.l,c.r);if(S.gold<p)break;S.gold-=p;const it=makeItem(c.l,c.r,c.sl,c.sl==='weapon'?c.wt:null,false);it.shop=1;S.items.push(it);save();keep(render);toast('Bought '+it.name);break}
     case'abuy':{const sh=armShop(),i=+d.i,it=sh.it[i];if(!it||sh.sold.includes(i)||S.gold<shopPrice(it))break;S.gold-=shopPrice(it);S.items.push(it);sh.sold.push(i);save();keep(render);toast('Bought '+it.name);break}
     case'smelt':{const r=+d.r,g=smeltGroups(UI.sm).find(x=>x.r===r&&(x.wt||'')===(d.w||''));if(!g)break;const n=SMN[r],use=g.l.slice(0,n);if(use.length<n)break;const lv=Math.floor(use.reduce((a,i)=>a+i.lvl,0)/n),c=smCost(r,lv);if(S.gold<c||(r===3&&!(S.ember>0)))break;
-      S.gold-=c;if(r===3)S.ember--;const ids=new Set(use.map(i=>i.id));S.items=S.items.filter(i=>!ids.has(i.id));const nw=makeItem(lv,r+1,UI.sm,UI.sm==='weapon'?g.wt:null,UI.sm==='weapon'&&use.filter(i=>i.grit).length*2>n);S.items.push(nw);save();keep(render);toast(`Smelted: ${nw.name} (${RAR[r+1].n})`);break}
+      S.gold-=c;if(r===3)S.ember--;const ids=new Set(use.map(i=>i.id));S.items=S.items.filter(i=>!ids.has(i.id));const nw=makeItem(r===3?1:lv,r+1,UI.sm,UI.sm==='weapon'?g.wt:null,UI.sm==='weapon'&&use.filter(i=>i.grit).length*2>n);S.items.push(nw);save();keep(render);toast(`Smelted: ${nw.name} (${RAR[r+1].n})`);break}
     case'sub':UI.sub[d.g]=d.v;keep(render);break;
     case'so':UI.so[d.g]=d.v;keep(render);break;
     case'theme':document.documentElement.className=d.v;try{localStorage.setItem('bnb_theme',d.v)}catch(e){}keep(render);break;
@@ -1287,8 +1337,11 @@ document.addEventListener('click',e=>{
       refreshTavern();S.board=[mkReq(),mkReq()];S.disp=[mkDisp(),mkDisp(),mkDisp()];UI.tab='co';render();openHero(h.id);toast('Spend your 10 starting points, then hire recruits at the tavern.');break}
     case'hero':openHero(d.id);break;
     case'close':close();break;
-    case'pt':{const h=hero(d.id);if(h.free>0){h.pts[d.k]=(h.pts[d.k]||0)+1;h.free--;render();openHero(h.id,true)}break}
-    case'autopts':{const h=hero(d.id);autoSpend(h,h.free);h.free=0;render();openHero(h.id);break}
+    case'pt':{const h=hero(d.id),a=pend(h);if(paN(a)<h.free){a[d.k]=(a[d.k]||0)+1;openHero(h.id,true)}break}
+    case'ptm':{const h=hero(d.id),a=pend(h);if(a[d.k]>0){a[d.k]--;openHero(h.id,true)}break}
+    case'ptr':{const h=hero(d.id);UI.pa={id:h.id,a:{}};openHero(h.id,true);break}
+    case'ptok':{const h=hero(d.id),a=pend(h),n=paN(a);if(!n||n>h.free)break;for(const[k,v]of Object.entries(a))h.pts[k]=(h.pts[k]||0)+v;h.free-=n;UI.pa=null;save();render();openHero(h.id,true);toast(`${n} point${n>1?'s':''} confirmed`);break}
+    case'autopts':{const h=hero(d.id);UI.pa=null;autoSpend(h,h.free);h.free=0;render();openHero(h.id);break}
     case'mvt':{const h=hero(d.id),c=CL[h.cls],i=+d.i;
       if(h.mv.includes(i))h.mv=h.mv.filter(x=>x!==i);else{const k=c.mv[i].k,same=h.mv.filter(x=>c.mv[x].k===k),lim=c.x3===k?3:2;
         if(same.length>=lim||h.mv.length>=4){const out=same.length?same[0]:h.mv[0];h.mv=h.mv.filter(x=>x!==out);toast(`Swapped ${c.mv[out].n} for ${c.mv[i].n}`)}h.mv.push(i)}
@@ -1296,9 +1349,10 @@ document.addEventListener('click',e=>{
     case'slot':openSlot(d.id,d.s);break;
     case'eq':{const h=hero(d.id),it=item(d.i);if(h&&it&&!it.on){equip(h,it);render();d.back==='arm'?(close(),toast(`${h.name} equipped ${iname(it,h)}`)):openHero(h.id)}break}
     case'uneq':{const h=hero(d.id);unequip(h,d.s);render();d.back==='item'?openItem(d.i):openHero(h.id);break}
-    case'respec':{const h=hero(d.id);if(S.gold<25*h.lvl){toast('Not enough gold');break}UI.rsp=null;openRespec(h.id);break}
+    case'respec':{const h=hero(d.id),m=rsMode(h);if(m==='gold'&&S.gold<50){toast('Not enough gold');break}if(m==='mirror'&&!(S.mirror>0)){toast('You need a Mirror Mirror');break}UI.rsp=null;openRespec(h.id);break}
+    case'rstr':UI.rsp.tr=d.v;openRespec(UI.rsp.id);break;
     case'rsbd':UI.rsp.bd=d.v;openRespec(UI.rsp.id);break;
-    case'rsok':{const R0=UI.rsp,h=hero(R0.id),c=25*h.lvl;if(S.gold<c){toast('Not enough gold');break}S.gold-=c;h.free+=spent(h);h.pts={};h.bd=R0.bd;UI.rsp=null;render();openHero(h.id);toast('Points reset — spend them again');break}
+    case'rsok':{const R0=UI.rsp,h=hero(R0.id),m=rsMode(h);if(m==='gold'){if(S.gold<50){toast('Not enough gold');break}S.gold-=50;h.rs1=1}if(m==='mirror'){if(!(S.mirror>0))break;S.mirror--;if(R0.tr)h.tr=[R0.tr]}h.free+=spent(h);h.pts={};h.bd=R0.bd;UI.rsp=null;UI.pa=null;save();render();openHero(h.id);toast('Points reset — spend them again');break}
     case'rsno':{const id=UI.rsp&&UI.rsp.id;UI.rsp=null;openHero(id||S.me);break}
     case'dismiss':{if(UI.cf!=='d'+d.id){UI.cf='d'+d.id;openHero(d.id);break}const h=hero(d.id);for(const s of SLOTS)unequip(h,s);for(const q of S.parties)q.mem=q.mem.filter(x=>x!==h.id);S.heroes=S.heroes.filter(x=>x!==h);UI.cf=null;close();render();toast(h.name+' leaves the company');break}
     case'reset':if(UI.cf!=='reset'){UI.cf='reset';render();break}UI.cf=null;S=fresh();UI.tab='exp';render();break;
@@ -1308,8 +1362,11 @@ document.addEventListener('click',e=>{
     case'buy':{const p=PO[d.k];if(S.gold<p.p){toast('Not enough gold');break}S.gold-=p.p;S.pot[d.k]=(S.pot[d.k]||0)+1;render();break}
     case'bf':UI.bf=d.v;render();break;
     case'item':openItem(d.id);break;
-    case'sell':{const it=item(d.id);if(it&&!it.on){S.gold+=sellv(it);S.items=S.items.filter(x=>x!==it);close();render();toast('Sold for '+sellv(it)+' g')}break}
-    case'sellc':{const c=S.items.filter(i=>!i.on&&i.rar===0),g=c.reduce((a,i)=>a+sellv(i),0);S.items=S.items.filter(i=>i.on||i.rar>0);S.gold+=g;render();toast(c.length?`Sold ${c.length} items for ${g} g`:'Nothing to sell');break}
+    case'lock':{const it=item(d.id);if(it){it.lock=!it.lock;save();render();openItem(it.id)}break}
+    case'infuse':openInfuse(d.id);break;
+    case'feed':{const t=item(d.id);if(!t)break;let fs;if(d.r!=null&&d.r!==''){fs=S.items.filter(f=>canFood(f,t)&&f.rar===+d.r).sort((a,b)=>foodXP(a)-foodXP(b))}else{const f=item(d.f);fs=f&&canFood(f,t)?[f]:[]}if(!fs.length)break;const l0=t.lvl,r=infuse(t,fs);save();render();openInfuse(t.id);toast(`Fed ${r.used} item${r.used>1?'s':''} (+${r.gained} XP)${t.lvl>l0?` · now level ${t.lvl}!`:''}`);break}
+    case'sell':{const it=item(d.id);if(it&&!it.on&&!it.lock){S.gold+=sellv(it);S.items=S.items.filter(x=>x!==it);close();render();toast('Sold for '+sellv(it)+' g')}break}
+    case'sellc':{const c=S.items.filter(i=>!i.on&&!i.lock&&i.rar===0),g=c.reduce((a,i)=>a+sellv(i),0);S.items=S.items.filter(i=>!c.includes(i));S.gold+=g;render();toast(c.length?`Sold ${c.length} items for ${g} g`:'Nothing to sell');break}
     case'pnew':{if(S.parties.length>=2){toast('Up to 2 parties');break}let n=1;while(S.parties.some(p=>p.name==='Party '+n))n++;const p={id:'p'+(S.nid++),name:'Party '+n,mem:[],bag:{},state:'home',dest:-1,ord:'cont',run:null};S.parties.push(p);render();openParty(p.id);break}
     case'pedit':openParty(d.p);break;
     case'ptog':{const p=S.parties.find(x=>x.id===d.p);if(p.mem.includes(d.id))p.mem=p.mem.filter(x=>x!==d.id);else if(p.mem.length>=5){toast('A party holds up to 5 heroes');break}else if(hero(d.id).inj>S.day||hero(d.id).away){toast('That hero is unavailable right now');break}else p.mem.push(d.id);render();openParty(p.id);break}
@@ -1322,7 +1379,7 @@ document.addEventListener('click',e=>{
     case'skpost':{if(!skN(UI.sk))break;S.seek={f:{...UI.sk},d:S.day,paid:0};save();render();toast('Notice posted');break}
     case'skcancel':S.seek=null;save();render();toast('Notice taken down');break;
     case'qdrop':S.reqs=S.reqs.filter(x=>x.id!==d.id);render();break;
-    case'qdone':{const q=S.reqs.find(x=>x.id===d.id);if(!q||!reqState(q).done)break;if(q.t==='deliver')S.pot[q.pk]-=q.n;if(q.t==='fund')S.gold-=q.cost;S.gold+=q.g;let gi='';if(q.gear){const it=drop(Z[q.z].lvl+2,1.2,S.heroes.map(h=>h.cls));S.items.push(it);gi=` and ${it.name}`}const rp=[];renown(q.rn,rp);S.reqDone++;S.reqs=S.reqs.filter(x=>x!==q);render();toast(`Request complete: ${q.g?'+'+q.g+' g, ':''}+${q.rn} renown${gi}`);if(rp.length)setTimeout(()=>toast(rp[rp.length-1].replace(/<[^>]+>/g,'')),2900);break}
+    case'qdone':{const q=S.reqs.find(x=>x.id===d.id);if(!q||!reqState(q).done)break;if(q.t==='deliver')S.pot[q.pk]-=q.n;if(q.t==='fund')S.gold-=q.cost;S.gold+=q.g;let gi='';if(q.gear){const it=drop(Z[q.z].lvl+2,1,S.heroes.map(h=>h.cls));S.items.push(it);gi=` and ${it.name}`}const rp=[];renown(q.rn,rp);S.reqDone++;S.reqs=S.reqs.filter(x=>x!==q);render();toast(`Request complete: ${q.g?'+'+q.g+' g, ':''}+${q.rn} renown${gi}`);if(rp.length)setTimeout(()=>toast(rp[rp.length-1].replace(/<[^>]+>/g,'')),2900);break}
     case'lhire':{const l=LEGK[d.k],st=S.leg[l.k];if(!favState(st.fav).done)break;if(S.heroes.length>=25){toast('Your company is full (25)');break}const lv=legLevel(),cost=Math.round((60+50*lv)*1.5);if(S.gold<cost){toast('Not enough gold');break}
       S.gold-=cost;const h=newHero({name:l.name,cls:l.cls,g:l.g,lvl:lv,tr:l.tr,tmp:l.tmp});h.legend=l.k;h.loy=Math.max(h.loy,60);S.heroes.push(h);st.hired=1;S.pet=S.pet.filter(p=>p.k!==l.k);render();toast(`${l.name} joins ${S.clan}!`);break}
     case'frow':{const p=S.parties.find(x=>x.id===d.p);p.form=p.form||{};const cur=rowOf(p,d.id);p.form[d.id]={F:'M',M:'B',B:'F'}[cur];if(B&&UI.preRes)drawPre();else{const op=[...document.querySelectorAll('details')].map(x=>x.open);render();document.querySelectorAll('details').forEach((x,i)=>{if(op[i])x.open=true})}save();break}
@@ -1373,6 +1430,7 @@ function start(dd){let s=dd&&dd.S;if(!s){try{s=JSON.parse(localStorage.getItem(K
   if(S.me&&!S.bdv){for(const h of S.heroes){h.bd=h.g==='M'?(h.bd==='b'?'c':'a'):(h.bd==='b'?'c':'b')}S.bdv=2}
   if(S.me){S.tcp=S.tcp||0;S.titles=S.titles||{};S.disp=S.disp||[];S.dact=S.dact||[];for(const h of S.heroes){if(h.hl==null)h.hl=h.lvl;if(!h.main&&!h.amb)h.amb=pick(Object.keys(AMB));if(h.merit==null)h.merit=Math.max(0,(h.lvl-1)*2)}if(!S.disp.length)S.disp=[mkDisp(),mkDisp(),mkDisp()]}
   if(S.me&&!S.nec){const cv=h=>{if(h&&h.cls==='necromancer'){h.cls='mage';h.free=(h.free||0)+Object.values(h.pts||{}).reduce((a,b)=>a+b,0);h.pts={};h.mv=defMoves('mage')}};for(const h of S.heroes)cv(h);for(const r of S.tav||[])cv(r.h);for(const p of S.pet||[])cv(p.h);if(S.seek&&S.seek.f.cls==='necromancer')S.seek=null;S.nec=1}
+  if(S.me&&!S.v17){for(const it of S.items){if(!it.pas)it.pas=rollPas(it.slot,it.rar);if(it.xp==null)it.xp=0}S.mirror=S.mirror||0;S.v17=1}
   if(S.me){for(const h of S.heroes)if(h.task&&h.task.startsWith('tp_')){h.f1=h.f2=h.task.slice(3);h.task='focus'}}
   if(S.me&&!S.cd){S.cd={};for(const k in S.cleared)if(S.cleared[k])S.cd[k]=1}
   try{const lv=localStorage.getItem('bnb_ver');if(lv!==VER){localStorage.setItem('bnb_ver',VER);if(lv&&S.me)setTimeout(openPatches,300)}}catch(e){}render()}
