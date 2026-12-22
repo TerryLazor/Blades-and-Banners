@@ -250,7 +250,9 @@ html.red .btn.ghost{background:#fffaf9}
 .bpan{padding:10px;border-radius:14px;background:var(--pan);border:1px solid var(--gold);display:flex;flex-direction:column;gap:6px}
 .mvg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .mvb{min-height:46px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;padding:6px 10px;border-radius:10px;background:var(--pan2);border:1px solid var(--line);text-align:left;font:inherit;color:inherit}
-.mvb span{font-size:11px;color:var(--mut)}.mvb:disabled{opacity:.45}
+.mvb span{font-size:11px;color:var(--mut)}.mvb:disabled,.mvb[aria-disabled=true]{opacity:.45}
+.mvb{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.tip{background:var(--pan2);border:1px solid var(--gold);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.45}
 nav{grid-template-columns:repeat(4,minmax(0,1fr))!important}
 </style>
 <header><div class="in"><div><h1>Banners and Blades</h1><div class="clan" id="clan"></div></div><div style="display:flex;gap:6px"><button class="pill" data-a="guide" aria-label="How to play" style="cursor:pointer;color:var(--gold)">?</button><span class="pill g" id="gold"></span></div></div></header>
@@ -272,7 +274,7 @@ const R=(a,b)=>a+Math.random()*(b-a),RI=(a,b)=>Math.floor(R(a,b+1)),pick=a=>a[Ma
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const KEY='bnb_save_v6',OLDKEY='bnb_save_v5';
-const VER='0.18.2';
+const VER='0.18.3';
 
 // stats: core six take level points; sta/ene are bar sizes
 const CORE=['hp','atk','def','sat','sdf','spd'];
@@ -1019,12 +1021,19 @@ function rowsHTML(list,foe){const o={F:0,M:1,B:2},us=[...list].sort((a,b)=>o[a.r
 function drawB(){if(!B)return;header();const z=Z[B.z],w=B.wait,u=w&&w.u;B.fl=B.fl||[];
   const canAuto=!B.boss&&(Z[B.z].tower||Z[B.z].endless||autoOK(B.z,B.d));
   let panel='';if(u){if(UI.sel&&UI.sel.pool)panel=`<div class="bpan"><span><b>${esc(UI.sel.label)}</b>: choose a target</span><button class="btn sm ghost" data-a="bcancel">Cancel</button></div>`;
-    else{const ms=u.moves.map((id,i)=>{const m=MOVES[id],ok=canUse(u,id),c=costOf(m),b=barOf(u,m);return `<button class="mvb" data-a="bmv" data-i="${i}" ${ok===true?'':'disabled'}><b>${m.n}</b><span>${ok===true?(m.tier==='U'?'Ultimate':`${{L:'Light',M:'Medium',H:'Heavy'}[m.tier]} · ${c} ${b==='mix'?'split':b==='sta'?'Stamina':'Energy'}`):ok}</span></button>`}).join('');
-      panel=`<div class="bpan"><div style="display:flex;justify-content:space-between"><b>${esc(u.name)}</b><span class="sm"><span style="color:#e0a43a">${Math.round(u.bar.sta)}</span> · <span style="color:#7fb0f0">${Math.round(u.bar.ene)}</span></span></div><div class="mvg"><button class="mvb" data-a="bbasic"><b>${u.basic.n}</b><span>Basic · +20 to both bars</span></button>${ms}</div>${u.sil?'<p class="sm" style="color:#f0b46a">Silenced: only a basic attack this turn.</p>':''}</div>`}}
+    else{const ms=u.moves.map((id,i)=>{const m=MOVES[id],ok=canUse(u,id),c=costOf(m),b=barOf(u,m);return `<button class="mvb" data-a="bmv" data-i="${i}" data-tip="${i}" ${ok===true?'':'aria-disabled="true"'}><b>${m.n}</b><span>${ok===true?(m.tier==='U'?'Ultimate':`${{L:'Light',M:'Medium',H:'Heavy'}[m.tier]} · ${c} ${b==='mix'?'split':b==='sta'?'Stamina':'Energy'}`):ok}</span></button>`}).join('');
+      panel=`<div class="bpan"><div style="display:flex;justify-content:space-between"><b>${esc(u.name)}</b><span class="sm"><span style="color:#e0a43a">${Math.round(u.bar.sta)}</span> · <span style="color:#7fb0f0">${Math.round(u.bar.ene)}</span></span></div><div id="tip" class="tip" hidden></div><div class="mvg"><button class="mvb" data-a="bbasic" data-tip="basic"><b>${u.basic.n}</b><span>Basic · +20 to both bars</span></button>${ms}</div><p class="sm mut" style="margin:0">Hold a move (or hover on a computer) to see what it does.</p>${u.sil?'<p class="sm" style="color:#f0b46a">Silenced: only a basic attack this turn.</p>':''}</div>`}}
   $('#view').innerHTML=`<div class="bwrap"><div class="bhd"><div><b>${z.n}</b><br><span class="sm mut">${z.tower||z.endless?'':DIFF[B.d].n+' · '}${B.label} · Round ${B.round}</span></div><div style="display:flex;gap:6px">${canAuto?`<button class="btn sm ${B.auto?'':'ghost'}" data-a="bauto">${B.auto?'Auto on':'Auto'}</button>`:''}${S.mode==='normal'?`<button class="btn sm ghost" data-a="bquit">Quit</button>`:''}</div></div>
   <div class="bside foe">${rowsHTML(B.E,true)}</div><div class="blog">${B.log.slice(-3).map(x=>`<div>${x}</div>`).join('')}</div><div class="bside">${rowsHTML(B.H,false)}</div>${panel}</div>`;
   B.fl=[]}
 const B_DRAW=async()=>{drawB();await sleep(B&&B.auto?260:420)};
+const SCN={atk:'physical: your ATK against the target\'s DEF',sat:'special: your SP.ATK against the target\'s SP.DEF',def:'your DEF against the target\'s DEF (physical)',grit:'grit: the average of your ATK and SP.ATK against the target\'s weaker defence',mix:'mixed: half from ATK against DEF, half from SP.ATK against SP.DEF'};
+const TGN={foe:'One foe',auto:'The foe with the lowest HP',foes:'Every foe',frontrow:'Every foe in the first row',ally:'One ally',allies:'Your whole party',self:'Itself'};
+function moveInfo(u,id){if(id==='basic'){const b=u.basic,sc=scType(u,b.sc==='def'?'def':b.sc);const hits=b.hits||1;
+    return `<b>${esc(b.n)}</b> · Basic attack<br>${hits>1?`${hits} hits of ${Math.round(b.m*100)}%`:`${Math.round(b.m*100)}%`} damage, ${SCN[sc]}.${b.cleave?` Also hits one other foe in the same row for ${Math.round(b.cleave*100)}%.`:''}<br>Can crit (${Math.round(S_(u,'crit'))}% chance, +${Math.round(S_(u,'cd'))}% damage). Refills 20 Stamina and 20 Energy. Can be used every turn.`}
+  const m=MOVES[id],ok=canUse(u,id),b=barOf(u,m),c=costOf(m),borrowed=u.main&&!CLASS_KIT[u.cls].includes(id);
+  const sc=m.sc?scType(u,m.sc==='def'?'def':m.sc):null;
+  return `<b>${esc(m.n)}</b> · ${m.tier==='U'?'Ultimate':{L:'Light',M:'Medium',H:'Heavy'}[m.tier]}<br>${esc(borrowed&&m.dm?m.dm:m.d)}<br><span class="mut">Target: ${TGN[m.tgt]}${m.any?', in any row':''}.${sc?` Damage is ${SCN[sc]}.`:' Deals no damage.'}${m.sure?' Always lands (cannot be dodged).':''}${m.crit?' Can crit.':''}</span><br><span class="mut">Cost: ${c} ${b==='mix'?'(half Stamina, half Energy)':b==='sta'?'Stamina':'Energy'}.${m.tier==='U'?' Cooldown: 5 turns after use.':''} Can't be used twice in a row.</span>${ok===true?'':`<br><b style="color:#f0b46a">${ok}</b>`}`}
 function chooseUI(u){return new Promise(res=>{B.wait={u,res};UI.sel=null;drawB()})}
 function resolveChoice(c){if(!B||!B.wait)return;const r=B.wait.res;B.wait=null;UI.sel=null;r(c)}
 
@@ -1061,6 +1070,7 @@ const GUIDE=[['Goal','Lead your banner through the regions. Clear any region on 
  ['Modes','Normal: fallen heroes are back after the battle, and you can quit battles. Hardcore: fallen heroes are lost forever (except your own hero) and battles can\'t be quit.']];
 // ===== events, patches, start =====
 const PATCHES=[
+ {v:'0.18.3',d:'23 Dec 2026',n:['In battle, hold a move on your phone (or hover over it on a computer) to see exactly what it does: damage and what it scales with, targets, cost, cooldown and extra effects.','Tapping a move you can\'t use right now shows why instead of doing nothing.']},
  {v:'0.18.2',d:'23 Dec 2026',n:['Stat points: every stat now shows how many points are in it and how many you are adding, plus a preview of the new value.','Every stat has its own − and + buttons. Nothing is saved until you press Confirm, and Undo all clears what you added.','Auto-assign now only suggests points: you see where they go and still need to press Confirm (or Undo).']},
  {v:'0.18.1',d:'23 Dec 2026',n:['Injuries are gone. A hero who falls is back on their feet after the battle, so you can never get stuck with nobody able to fight.','Your own hero is never out of action, in either mode. In Hardcore only your other heroes can be lost for good.','Anyone who was injured has recovered.']},
  {v:'0.18.0',d:'23 Dec 2026',n:['The big rework. Banners and Blades is now built around unique heroes instead of random recruits.',
@@ -1081,7 +1091,14 @@ const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o))));
 const dec=t=>JSON.parse(decodeURIComponent(escape(atob(t.trim()))));
 function keepName(){const n=$('#cn');if(n&&UI.cr)UI.cr.name=n.value}
 
-document.addEventListener('click',async e=>{const el=e.target.closest('[data-a]');if(!el)return;const d=el.dataset,a=d.a;
+function showTip(el){if(!B||!B.wait)return;const u=B.wait.u,k=el.dataset.tip,t=$('#tip');if(!t)return;t.innerHTML=moveInfo(u,k==='basic'?'basic':u.moves[+k]);t.hidden=false}
+function hideTip(){const t=$('#tip');if(t)t.hidden=true}
+document.addEventListener('pointerdown',e=>{const el=e.target.closest('[data-tip]');if(!el)return;clearTimeout(UI.lpT);UI.lp=0;if(e.pointerType==='mouse')return;UI.lpT=setTimeout(()=>{UI.lp=1;showTip(el)},450)});
+document.addEventListener('pointerup',()=>clearTimeout(UI.lpT));document.addEventListener('pointercancel',()=>clearTimeout(UI.lpT));
+document.addEventListener('contextmenu',e=>{if(e.target.closest('[data-tip]'))e.preventDefault()});
+document.addEventListener('pointerover',e=>{if(e.pointerType!=='mouse')return;const el=e.target.closest('[data-tip]');if(el)showTip(el)});
+document.addEventListener('pointerout',e=>{if(e.pointerType!=='mouse')return;const el=e.target.closest('[data-tip]');if(el&&!el.contains(e.relatedTarget))hideTip()});
+document.addEventListener('click',async e=>{if(UI.lp){UI.lp=0;if(e.target.closest('[data-tip]')){e.preventDefault();return}}const el=e.target.closest('[data-a]');if(!el){hideTip();return}const d=el.dataset,a=d.a;if(el.getAttribute('aria-disabled')==='true'){const tp=el.closest('[data-tip]');if(tp)showTip(tp);return}
   if(el.tagName==='SELECT'||el.type==='range')return;
   switch(a){
     case'tab':UI.tab=d.t;render();scrollTo(0,0);break;
