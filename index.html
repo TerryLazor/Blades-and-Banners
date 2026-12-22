@@ -266,7 +266,7 @@ const R=(a,b)=>a+Math.random()*(b-a),RI=(a,b)=>Math.floor(R(a,b+1)),pick=a=>a[Ma
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const KEY='bnb_save_v6',OLDKEY='bnb_save_v5';
-const VER='0.18.0';
+const VER='0.18.1';
 
 // stats: core six take level points; sta/ene are bar sizes
 const CORE=['hp','atk','def','sat','sdf','spd'];
@@ -850,7 +850,7 @@ async function playStage(run,opts={}){const sf=stageFoes(run),z=Z[run.z];
   // knocked out heroes
   for(const u of B.H){if(u.hp<=0){run.ko[u.id]=1;run.fellAny=true;const h=u.h;
       if(res==='quit'&&S.mode==='normal'){h.inj=0;delete run.ko[u.id];run.carry[u.id]={hp:1,sta:u.bar.sta,ene:u.bar.ene};continue}
-      if(S.mode==='hard'&&!h.main){h.dead=1;S.fallen.push({n:nameOf(h),key:h.key,lvl:h.lvl,where:z.n,when:S.battles})}else h.inj=S.battles+2}
+      if(S.mode==='hard'&&!h.main){h.dead=1;S.fallen.push({n:nameOf(h),key:h.key,lvl:h.lvl,where:z.n,when:S.battles})}}
     else run.carry[u.id]={hp:u.hp,sta:u.bar.sta,ene:u.bar.ene}}
   if(res==='win'){const cnt=sf.list.length,dm=1+.3*(z.tower||z.endless?2:run.d);
     run.gold+=Math.round((12+L*4)*cnt*dm*(1+.05*S.est)*(sf.boss?2:1));run.xp+=Math.round((20+L*8)*cnt*dm*(sf.boss?1.5:1));
@@ -890,7 +890,7 @@ const heroImg=h=>h.key?`por/h/${h.key}.webp`:`por/${PORMAP[h.cls]||h.cls}${h.g}_
 const famSvg=(fam,sz=26)=>`<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="#f5efe2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${FAMP[fam]||FAMP.Humanoid}"/></svg>`;
 const ava=(h,sz)=>`<img class="av" src="${heroImg(h)}" width="${sz}" height="${sz}" alt="" loading="lazy" style="border-radius:${sz>40?14:10}px;object-fit:cover;object-position:center 20%;background:${CLASSES[h.cls].col}">`;
 const bar=(v,m,c)=>`<div class="bar"><i style="width:${clamp(100*v/Math.max(1,m),0,100)}%;background:${c}"></i></div>`;
-const statusTxt=h=>h.dead?'<span style="color:var(--red)">Fallen</span>':h.inj>S.battles?'<span style="color:#f0b46a">Injured: misses the next battle</span>':h.away>S.battles?'<span class="mut">Away on a mission</span>':'';
+const statusTxt=h=>h.dead?'<span style="color:var(--red)">Fallen</span>':h.away>S.battles?'<span class="mut">Away on a mission</span>':'';
 const clsName=h=>CLASSES[h.cls].n;
 function modal(h,keep){const m=$('#modal'),y=keep&&!m.hidden?m.querySelector('.sheet')?.scrollTop:0;m.innerHTML=`<div class="sheet" role="dialog" aria-modal="true">${h}</div>`;m.hidden=false;if(keep)m.querySelector('.sheet').scrollTop=y}
 function close(){$('#modal').hidden=true;if(UI.modalRes){const r=UI.modalRes;UI.modalRes=null;r(null)}}
@@ -913,8 +913,8 @@ function vCreate(){const c=UI.cr||(UI.cr={name:'',g:'M',cls:'warrior',mode:'norm
   <div class="stats">${ST.map(k=>`<div><b>${b[k]}</b><span>${STN[k]}</span></div>`).join('')}</div>
   <p class="sm mut">Blueprint out of 500. Moves: ${CLASS_KIT[c.cls].map(m=>MOVES[m].n).join(', ')}.</p></div>
   <h2>Mode</h2><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">
-  <button class="hc ${c.mode==='normal'?'inp':''}" data-a="crm" data-v="normal"><span class="hn">Normal</span><span class="hs">No permadeath. A hero who falls is injured and misses the next battle. You can quit any battle if it goes badly.</span></button>
-  <button class="hc ${c.mode==='hard'?'inp':''}" data-a="crm" data-v="hard" style="border-color:${c.mode==='hard'?'#ef8a80':''}"><span class="hn" style="color:#ef8a80">Hardcore</span><span class="hs">Permadeath. You have a limited number of heroes, and a hero who falls is gone for good. Battles can't be quit once they start. You earn the Hardcore tag. You can drop to Normal at any time, but never come back.</span></button></div>
+  <button class="hc ${c.mode==='normal'?'inp':''}" data-a="crm" data-v="normal"><span class="hn">Normal</span><span class="hs">No permadeath. A hero who falls is back on their feet after the battle. You can quit any battle if it goes badly.</span></button>
+  <button class="hc ${c.mode==='hard'?'inp':''}" data-a="crm" data-v="hard" style="border-color:${c.mode==='hard'?'#ef8a80':''}"><span class="hn" style="color:#ef8a80">Hardcore</span><span class="hs">Permadeath. You have a limited number of heroes, and a hero who falls is gone for good (your own hero can't die). Battles can't be quit once they start. You earn the Hardcore tag. You can drop to Normal at any time, but never come back.</span></button></div>
   <div class="row"><button class="btn" data-a="create">Raise your banner</button><button class="btn ghost" data-a="import">Import a save</button></div>`}
 
 // ---------- company ----------
@@ -1051,9 +1051,10 @@ const GUIDE=[['Goal','Lead your banner through the regions. Clear any region on 
  ['Your hero','Your hero never dies. Each ability slot can take the same slot\'s ability from any hero you own, up to 2 from the same hero.'],
  ['Gear','Six slots. Gear can\'t be above the hero\'s level. Epic and Legendary gear has a passive and essence slots. Essences drop from Extreme bosses.'],
  ['Auto','Auto unlocks for a region and difficulty after you clear it yourself. Bosses are always fought by hand. First and perfect clears give bonus gold only when played by hand.'],
- ['Modes','Normal: fallen heroes are injured and miss the next battle, and you can quit battles. Hardcore: fallen heroes are lost forever and battles can\'t be quit.']];
+ ['Modes','Normal: fallen heroes are back after the battle, and you can quit battles. Hardcore: fallen heroes are lost forever (except your own hero) and battles can\'t be quit.']];
 // ===== events, patches, start =====
 const PATCHES=[
+ {v:'0.18.1',d:'23 Dec 2026',n:['Injuries are gone. A hero who falls is back on their feet after the battle, so you can never get stuck with nobody able to fight.','Your own hero is never out of action, in either mode. In Hardcore only your other heroes can be lost for good.','Anyone who was injured has recovered.']},
  {v:'0.18.0',d:'23 Dec 2026',n:['The big rework. Banners and Blades is now built around unique heroes instead of random recruits.',
   'Seven heroes: Voltaria (Warrior), Trutheenah (Rogue), Zenera (Mage), Anthony (Bard), Theron (Paladin), Sidd (Ranger) and Sara (Berserker), each with their own art, stats, passive, 4 abilities and an ultimate. They join you once you clear any region on Easy 10 times. More heroes are coming.',
   'New start: choose Normal or Hardcore. In Hardcore a fallen hero is gone for good and battles can\'t be quit. You can drop to Normal at any time, never back.',
@@ -1062,8 +1063,8 @@ const PATCHES=[
   'Your hero: every class has a reworked kit. Clerics are now Bards and Archers are now Rangers. Your hero can take abilities from the heroes you own (up to 2 from each).',
   'Aspects: the 10 builds are now called Aspects and are open to everyone. Every hero gets one free rebuild; after that it costs a Mirror Mirror. Crit no longer depends on gender: everyone starts with 10% crit and +50% crit damage.',
   'Gear: Epic and Legendary gear has a fixed passive and essence slots (1 and 2). 31 essences drop from Extreme bosses. Smelting and Infuse are gone for now; buy gear at any level from the shop instead.',
-  'No more days: no End day button, lodging or upkeep. Benched heroes train after every battle, missions last 2–3 battles, and injuries last one battle.',
-  'Battles show portrait cards in formation, with bars, statuses and the ultimate counter. Auto unlocks per region and difficulty after you clear it by hand; bosses are always manual. In Normal you can quit a battle with no rewards and no injuries.',
+  'No more days: no End day button, lodging or upkeep. Benched heroes train after every battle, and missions last 2–3 battles.',
+  'Battles show portrait cards in formation, with bars, statuses and the ultimate counter. Auto unlocks per region and difficulty after you clear it by hand; bosses are always manual. In Normal you can quit a battle; you get no rewards for it.',
   'Recruits, the Tavern, Legends, bonds and life events have been removed. If you had a save, your hero, gold and gear carry over, and the seven heroes join you straight away.',
   'Still to tune: gear passive values, a replacement for the Evasion essence, and boss mechanics. Balance will keep changing.']}];
 function openPatches(){modal(`<h3>Patch notes</h3>${PATCHES.map(p=>`<h4>Version ${p.v} · ${p.d}</h4><ul class="sm">${p.n.map(x=>`<li>${x}</li>`).join('')}</ul>`).join('')}<div class="row"><button class="btn" data-a="close">Close</button></div>`)}
@@ -1147,7 +1148,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!UI.modalRes)close()});
 
 function start(dd){let s=dd&&dd.S;if(!s){try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}}
   if(!s){try{const o=JSON.parse(localStorage.getItem(OLDKEY));if(o&&o.me){s=migrate(o);if(s){S=s;save()}}}catch(e){}}
-  S=s&&s.v===6?s:fresh();if(S.me)ensureParty();
+  S=s&&s.v===6?s:fresh();if(S.me){ensureParty();for(const h of S.heroes)h.inj=0}
   try{const lv=localStorage.getItem('bnb_ver');if(lv!==VER){localStorage.setItem('bnb_ver',VER);if(S.me)setTimeout(openPatches,300)}}catch(e){}
   if(S.me&&!S.tab)UI.tab='bat';render()}
 window.claude?.hot?.snapshot?.(()=>({S}));
