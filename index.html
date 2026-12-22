@@ -222,6 +222,12 @@ html.red .btn.ghost{background:#fffaf9}
 .inp{width:100%;background:var(--pan2);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit}
 .mini{width:30px;height:30px;border-radius:8px;border:0;background:var(--gold);color:var(--onacc);font-weight:800}
 .stats div{min-height:58px}
+.ptg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.ptc{background:#0000002e;border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
+.ptc b{font-size:17px}
+.pbt{display:flex;gap:8px;margin-top:4px}
+.pb{flex:1;min-height:40px;border-radius:10px;border:0;background:var(--gold);color:var(--onacc);font-size:20px;font-weight:800}
+.pb:disabled{opacity:.3}
 .bwrap{display:flex;flex-direction:column;gap:8px;max-width:560px;margin:auto}
 .bhd{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .bside{display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:14px;background:var(--pan);border:1px solid var(--line)}
@@ -266,7 +272,7 @@ const R=(a,b)=>a+Math.random()*(b-a),RI=(a,b)=>Math.floor(R(a,b+1)),pick=a=>a[Ma
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const KEY='bnb_save_v6',OLDKEY='bnb_save_v5';
-const VER='0.18.1';
+const VER='0.18.2';
 
 // stats: core six take level points; sta/ene are bar sizes
 const CORE=['hp','atk','def','sat','sdf','spd'];
@@ -939,13 +945,13 @@ function vMemorial(){return S.fallen.length?S.fallen.map(f=>`<div class="card"><
 
 // ---------- hero sheet ----------
 function heroSheet(h){const s=stats(h),x=CLASSES[h.cls],pk=pasOf(h),pa=UI.pa&&UI.pa.id===h.id?UI.pa.a:{},pn=Object.values(pa).reduce((a,b)=>a+b,0),free=ptsFree(h)-pn;
-  const kit=kitOf(h);const inP=S.party.includes(h.id);
+  const kit=kitOf(h);const inP=S.party.includes(h.id);const ps=pn?statsWith(h,pa):s;
   return `<div style="display:flex;gap:14px;align-items:center">${h.key?`<img src="${heroImg(h)}" width="96" height="128" alt="" style="border-radius:14px;object-fit:cover;flex:none">`:ava(h,72)}<div><h3>${esc(nameOf(h))}</h3><div class="mut sm">${h.key?HEROES[h.key].title+' · ':''}Level ${h.lvl} ${x.n}${h.main?' · your hero':''}</div>${bar(h.xp,need(h.lvl),'var(--gold)')}<div class="sm">${statusTxt(h)}</div></div></div>
   <h4>Passive: ${PASSIVES[pk].n}</h4><p class="sm" style="margin:0">${PASSIVES[pk].d}</p>
   <h4>Stats <span class="mut sm">Aspect ${ASP[h.asp].n} (+10% ${ASP[h.asp].s.map(k=>STN[k]).join(', ')}) · Trait +5% ${STN[h.tr]}</span></h4>
-  <div class="stats">${CORE.map(k=>`<div><b>${s[k]}${pa[k]?` <span style="color:var(--gold)">+${pa[k]}</span>`:''}</b><span>${STN[k]}</span>${free>0||pa[k]?`<span style="position:absolute;right:5px;bottom:5px;display:flex;gap:4px">${pa[k]?`<button class="mini" data-a="ptm" data-id="${h.id}" data-k="${k}" aria-label="Remove a point from ${STN[k]}">−</button>`:''}${free>0?`<button class="mini" data-a="pt" data-id="${h.id}" data-k="${k}" aria-label="Add a point to ${STN[k]}">+</button>`:''}</span>`:''}</div>`).join('')}
-  ${['sta','ene'].map(k=>`<div><b>${s[k]}</b><span>${STN[k]}</span></div>`).join('')}${['crit','cd','ls'].map(k=>`<div><b>${s[k]}%</b><span>${STN[k]}</span></div>`).join('')}</div>
-  ${ptsFree(h)>0?`<div class="row"><span class="sm">${free} point${free===1?'':'s'} to spend</span>${pn?`<button class="btn sm" data-a="ptok" data-id="${h.id}">Confirm</button><button class="btn sm ghost" data-a="ptr" data-id="${h.id}">Undo</button>`:''}<button class="btn sm ghost" data-a="ptauto" data-id="${h.id}">Auto-assign</button></div>`:''}
+  <div class="ptg">${CORE.map(k=>{const v=s[k],pv=pn?ps[k]:v,have=(h.pts||{})[k]||0,p=pa[k]||0;return `<div class="ptc"><span class="sm mut">${STN[k]}</span><b>${v}${pn&&pv!==v?` <span style="color:var(--gold)">→ ${pv}</span>`:''}</b><span class="sm">Points: ${have}${p?` <b style="color:var(--gold)">+${p}</b>`:''}</span>${ptsFree(h)>0||p?`<span class="pbt"><button class="pb" data-a="ptm" data-id="${h.id}" data-k="${k}" ${p?'':'disabled'} aria-label="Remove a point from ${STN[k]}">−</button><button class="pb" data-a="pt" data-id="${h.id}" data-k="${k}" ${free>0?'':'disabled'} aria-label="Add a point to ${STN[k]}">+</button></span>`:''}</div>`}).join('')}</div>
+  <div class="stats" style="margin-top:6px">${['sta','ene'].map(k=>`<div><b>${s[k]}</b><span>${STN[k]}</span></div>`).join('')}${['crit','cd','ls'].map(k=>`<div><b>${s[k]}%</b><span>${STN[k]}</span></div>`).join('')}</div>
+  ${ptsFree(h)>0?`<div class="note sm"><b>${free}</b> point${free===1?'':'s'} left to spend${pn?` · <b>${pn}</b> waiting for Confirm`:''}<div class="row" style="margin-top:8px"><button class="btn sm" data-a="ptok" data-id="${h.id}" ${pn?'':'disabled'}>Confirm</button><button class="btn sm ghost" data-a="ptr" data-id="${h.id}" ${pn?'':'disabled'}>Undo all</button><button class="btn sm ghost" data-a="ptauto" data-id="${h.id}" ${free>0?'':'disabled'}>Auto-assign</button></div><span class="mut">Nothing is saved until you press Confirm. Confirmed points can only be reset with Rebuild.</span></div>`:`<p class="sm mut">All points spent. Rebuild to reset them.</p>`}
   <div class="row"><button class="btn sm ghost" data-a="reroll" data-id="${h.id}">Rebuild (${h.rr?'Mirror Mirror':'free'})</button>${!h.main&&!h.dead?`<button class="btn sm ${inP?'ghost':''}" data-a="ptog" data-id="${h.id}">${inP?'Move to bench':'Add to party'}</button>`:''}
   ${inP?`<label class="sm">Row <select data-a="row" data-id="${h.id}">${['F','M','B'].map(r=>`<option value="${r}" ${rowOf(h)===r?'selected':''}>${{F:'Front',M:'Middle',B:'Back'}[r]}</option>`).join('')}</select></label>`:''}
   ${!inP&&!h.dead?`<label class="sm">Trains <select data-a="tf" data-id="${h.id}">${CORE.map(k=>`<option value="${k}" ${(h.tf||bestTrait(h))===k?'selected':''}>${STN[k]}</option>`).join('')}</select></label>`:''}</div>
@@ -957,6 +963,7 @@ function moveList(h,kit){const b=h.key?BASICS[h.key]:h.cls==='paladin'?BASICS.pa
     let sel='';if(h.main){const opts=[[CLASS_KIT[h.cls][i],MOVES[CLASS_KIT[h.cls][i]].n+' (class)']];for(const o of S.heroes)if(o.key){const k=HEROES[o.key].kit[i];const cnt=borrowCount(h,o.key,i);if((!o.dead||(h.mv||[])[i]===k)&&cnt<2)opts.push([k,`${MOVES[k].n} (${HEROES[o.key].n}${o.dead?', fallen':''})`])}
       if(opts.length>1)sel=`<select data-a="mvpick" data-id="${h.id}" data-i="${i}" aria-label="${slot} choice">${opts.map(([k,n])=>`<option value="${k}" ${k===id?'selected':''}>${esc(n)}</option>`).join('')}</select>`}
     return `<div class="note sm"><b>${slot}: ${m.n}</b> <span class="mut">${m.tier==='U'?'Ultimate · 35 · 5-turn cooldown':({L:'Light · 15',M:'Medium · 25',H:'Heavy · 35'})[m.tier]}</span><br>${esc(h.main&&m.dm&&!CLASS_KIT[h.cls].includes(id)?m.dm:m.d)}${sel?'<br>'+sel:''}</div>`}).join('')}
+function statsWith(h,pa){const o=h.pts;h.pts={...o};for(const[k,v]of Object.entries(pa))h.pts[k]=(h.pts[k]||0)+v;const r=stats(h);h.pts=o;return r}
 function openHero(id,keep){const h=hero(id);if(h)modal(heroSheet(h),keep)}
 function openReroll(id){const h=hero(id),r=UI.rr||(UI.rr={id,asp:h.asp,tr:h.tr});if(r.id!==id){UI.rr={id,asp:h.asp,tr:h.tr};return openReroll(id)}
   const cost=h.rr?'1 Mirror Mirror':'free (first rebuild)',can=!h.rr||S.mirror>0;
@@ -1054,6 +1061,7 @@ const GUIDE=[['Goal','Lead your banner through the regions. Clear any region on 
  ['Modes','Normal: fallen heroes are back after the battle, and you can quit battles. Hardcore: fallen heroes are lost forever (except your own hero) and battles can\'t be quit.']];
 // ===== events, patches, start =====
 const PATCHES=[
+ {v:'0.18.2',d:'23 Dec 2026',n:['Stat points: every stat now shows how many points are in it and how many you are adding, plus a preview of the new value.','Every stat has its own − and + buttons. Nothing is saved until you press Confirm, and Undo all clears what you added.','Auto-assign now only suggests points: you see where they go and still need to press Confirm (or Undo).']},
  {v:'0.18.1',d:'23 Dec 2026',n:['Injuries are gone. A hero who falls is back on their feet after the battle, so you can never get stuck with nobody able to fight.','Your own hero is never out of action, in either mode. In Hardcore only your other heroes can be lost for good.','Anyone who was injured has recovered.']},
  {v:'0.18.0',d:'23 Dec 2026',n:['The big rework. Banners and Blades is now built around unique heroes instead of random recruits.',
   'Seven heroes: Voltaria (Warrior), Trutheenah (Rogue), Zenera (Mage), Anthony (Bard), Theron (Paladin), Sidd (Ranger) and Sara (Berserker), each with their own art, stats, passive, 4 abilities and an ultimate. They join you once you clear any region on Easy 10 times. More heroes are coming.',
@@ -1091,7 +1099,7 @@ document.addEventListener('click',async e=>{const el=e.target.closest('[data-a]'
     case'ptm':{const pa=UI.pa&&UI.pa.a;if(pa&&pa[d.k]>0)pa[d.k]--;openHero(d.id,1);break}
     case'ptr':UI.pa=null;openHero(d.id,1);break;
     case'ptok':{const h=hero(d.id);if(UI.pa&&UI.pa.id===h.id)for(const[k,v]of Object.entries(UI.pa.a))h.pts[k]=(h.pts[k]||0)+v;UI.pa=null;save();openHero(d.id,1);render();break}
-    case'ptauto':{const h=hero(d.id);UI.pa=null;autoSpend(h);save();openHero(d.id,1);render();break}
+    case'ptauto':{const h=hero(d.id),pa=UI.pa&&UI.pa.id===h.id?UI.pa.a:(UI.pa={id:h.id,a:{}}).a,o=h.pts;h.pts={...o};for(const[k,v]of Object.entries(pa))h.pts[k]=(h.pts[k]||0)+v;const before={...h.pts};autoSpend(h);for(const k of CORE){const x=(h.pts[k]||0)-(before[k]||0);if(x>0)pa[k]=(pa[k]||0)+x}h.pts=o;openHero(d.id,1);break}
     case'reroll':UI.rr=null;openReroll(d.id);break;
     case'rra':UI.rr.asp=d.v;openReroll(UI.rr.id);break;
     case'rrt':UI.rr.tr=d.v;openReroll(UI.rr.id);break;
