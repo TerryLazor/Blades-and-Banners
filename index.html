@@ -275,7 +275,7 @@ const R=(a,b)=>a+Math.random()*(b-a),RI=(a,b)=>Math.floor(R(a,b+1)),pick=a=>a[Ma
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const KEY='bnb_save_v6',OLDKEY='bnb_save_v5';
-const VER='0.18.4';
+const VER='0.18.5';
 
 // stats: core six take level points; sta/ene are bar sizes
 const CORE=['hp','atk','def','sat','sdf','spd'];
@@ -592,7 +592,7 @@ function makeItem(lvl,rar,slot,wt,variant){
 const weaponOf=h=>CLASSES[h.cls].w;
 const fits=(it,h)=>(it.slot!=='weapon'||it.wt===weaponOf(h))&&it.lvl<=h.lvl;
 const sellv=it=>Math.round((6+it.lvl*3)*(1+it.rar*1.5));
-function rollTab(t,boss,allowLeg){const w=[...DTAB[clamp(t,0,3)]];if(boss){w[2]*=2;w[3]*=2}if(!allowLeg)w[3]=0;w[0]=Math.max(0,100-w[1]-w[2]-w[3]);let r=Math.random()*100;for(let i=0;i<4;i++){if(r<w[i])return i;r-=w[i]}return 0}
+function rollTab(t,boss,allowLeg){const w=[...DTAB[clamp(t,0,3)]];if(boss){w[2]*=2;w[3]*=2}w[0]=Math.max(0,100-w[1]-w[2]-w[3]);let r=Math.random()*100;for(let i=0;i<4;i++){if(r<w[i])return i;r-=w[i]}return 0}
 function drop(lvl,t,boss,classes){const slot=pick(SLOTS);let rar=rollTab(t,boss,false);
   if(boss&&t===3&&lvl>=20&&Math.random()<.15)rar=4;
   const wt=slot==='weapon'?CLASSES[pick(classes)].w:null;return makeItem(lvl,rar,slot,wt,wt&&Math.random()<.25?pick(['atk','sat','mix']):null)}
@@ -626,7 +626,7 @@ function migrate(o){const s=fresh();s.mode='normal';s.gold=o.gold||300;s.clan=o.
   s.easyClears=TIER_NEED;s.mig=1;checkUnlocks(null);s.party=[me.id,...s.heroes.filter(h=>!h.main).slice(0,4).map(h=>h.id)];
   s.heroes.forEach(h=>{if(!h.main)autoEquip(h)});return s}
 // ===== battle engine =====
-const EK={hp0:500,hp1:205,a0:50,a1:18,d0:45,d1:12,dm:[.7,2,1.8,1.7]};
+const EK={hp0:500,hp1:205,a0:50,a1:18,d0:45,d1:12,dm:[.7,2.15,1.8,1.7]};
 const ROWS=['F','M','B'];
 let UID=1;
 const nm=u=>`<b class="${u.side?'e':'h'}">${esc(u.name)}</b>`;
@@ -937,9 +937,9 @@ const curSub=(g,d)=>UI.sub[g]||d;
 function unlockCard(){if(S.tierDone>=1)return '';const n=Math.min(TIER_NEED,S.easyClears);
   return `<div class="card" style="border-color:var(--gold)"><b>Raise your banner</b><p class="sm" style="margin:6px 0">Clear any region on Easy ${TIER_NEED} times and seven heroes will answer your call: Voltaria, Trutheenah, Zenera, Anthony, Theron, Sidd and Sara.</p>${bar(n,TIER_NEED,'var(--gold)')}<p class="sm mut">${n} of ${TIER_NEED} Easy clears</p></div>`}
 function vTeam(){ensureParty();const p=S.party.map(hero).filter(Boolean),rest=S.heroes.filter(h=>!S.party.includes(h.id)&&!h.dead);
-  return `${unlockCard()}<h2>Party <span class="mut sm">${p.length} of 5</span></h2><div class="grid">${p.map(h=>hcard(h,true)).join('')}</div>
+  return `${unlockCard()}<h2>Party <span class="mut sm">${p.length} of 5</span></h2><div class="row"><button class="btn sm ghost" data-a="eqall" data-v="party">Equip best for the party</button></div><div class="grid">${p.map(h=>hcard(h,true)).join('')}</div>
   <p class="sm mut">Tap a hero to see them. Front row heroes can be reached by every enemy; the back row is safest. Benched heroes train after every battle.</p>
-  ${rest.length?`<h2>Bench</h2><div class="grid">${rest.map(h=>hcard(h)).join('')}</div>`:''}
+  ${rest.length?`<h2>Bench</h2><div class="row"><button class="btn sm ghost" data-a="eqall" data-v="bench">Equip best for the bench</button></div><div class="grid">${rest.map(h=>hcard(h)).join('')}</div>`:''}
   <h2>Coming soon</h2><div class="grid">${COMING.map(([n,d])=>`<div class="hc" style="opacity:.6"><span class="hn">${n}</span><span class="hs">${d}</span><span class="hs">Arrives in a later update</span></div>`).join('')}</div>`}
 function hcard(h,inP){const s=stats(h);return `<button class="hc ${inP?'inp':''}" data-a="hero" data-id="${h.id}"><div style="display:flex;gap:10px;align-items:center">${ava(h,48)}<div><span class="hn">${esc(nameOf(h))}${h.main?'<i class="you">You</i>':''}</span><br><span class="hs">Lv ${h.lvl} ${clsName(h)}${inP?' · '+{F:'Front',M:'Middle',B:'Back'}[rowOf(h)]:''}</span></div></div>${bar(h.xp,need(h.lvl),'var(--gold)')}<span class="hs">Power ${power(s)}${ptsFree(h)>0?` · <b style="color:var(--gold)">${ptsFree(h)} points</b>`:''}</span><span class="hs">${statusTxt(h)}</span></button>`}
 function vJobs(){const free=S.heroes.filter(h=>!h.dead&&!S.party.includes(h.id)&&!(h.away>S.battles)&&!(h.inj>S.battles));
@@ -1014,8 +1014,24 @@ function vBattle(){ensureParty();const p=partyHeroes();
 function regionCard(z,i){if(!regionOpen(i))return `<div class="card" style="opacity:.55"><b>${z.n}</b> <span class="mut sm">Locked</span></div>`;
   if(z.tower||z.endless){const t=z.tower;return `<div class="card" style="border-left:4px solid ${z.col}"><b>${z.n}</b> <span class="mut sm">${t?`Checkpoint: floor ${S.tower}`:`Deepest floor: ${S.abyss}`}</span><p class="sm" style="margin:4px 0">${z.hint}</p><button class="btn sm" data-a="go" data-z="${i}" data-d="1">${t?`Climb from floor ${S.tower+1}`:'Descend'}</button></div>`}
   return `<div class="card" style="border-left:4px solid ${z.col}"><b>${z.n}</b> <span class="mut sm">Level ${z.lvl}+ · ${z.st} stages</span><p class="sm" style="margin:4px 0">${z.hint}</p><div class="chips" style="flex-wrap:wrap">${DIFF.map((df,d)=>{const open=diffOpen(i,d),n=S.clears[ckey(i,d)]||0;
-    return `<button class="chip" ${open?`data-a="go" data-z="${i}" data-d="${d}"`:'disabled'} style="border-color:${df.c}">${df.n}${n?` ✓${n}`:''}${autoOK(i,d)?' · auto':''}${open?'':' 🔒'}</button>`}).join('')}</div></div>`}
+    return `<button class="chip" ${open?`data-a="pick" data-z="${i}" data-d="${d}"`:'disabled'} style="border-color:${df.c}">${df.n}${n?` ✓${n}`:''}${autoOK(i,d)?' · auto':''}${open?'':' 🔒'}</button>`}).join('')}</div></div>`}
 
+function rewardsInfo(i,d){const z=Z[i],L0=z.lvl+DIFF[d].lv,L1=z.lvl+Math.floor((z.st-1)/2)+DIFF[d].lv,[a,b]=DIFF[d].cnt,dm=1+.3*d,eg=1+.05*S.est;
+  let g=0;for(let st=1;st<=z.st;st++){const L=z.lvl+Math.floor((st-1)/2)+DIFF[d].lv,last=st===z.st,n=last?Math.max(1,(a+b)/2):(a+b)/2;g+=(12+L*4)*n*dm*eg*(last?2:1)}
+  const w=[...DTAB[d]],wb=[...DTAB[d]];wb[2]*=2;wb[3]*=2;wb[0]=Math.max(0,100-wb[1]-wb[2]-wb[3]);
+  const odds=x=>RAR.slice(0,4).map((r,k)=>x[k]?`<span style="color:${r.c}">${r.n} ${Math.round(x[k])}%</span>`:'').filter(Boolean).join(' · ');
+  const k=ckey(i,d),first=!S.clears[k];
+  return `<h3>${z.n} · <span style="color:${DIFF[d].c}">${DIFF[d].n}</span></h3><p class="sm mut">Enemy level ${L0}–${L1} · ${z.st} stages · ${a===b?a:`${a}–${b}`} enemies per stage, a boss at the end${d===3?' · elite enemies':''}${d>=2?' · enemies target smartly':''}</p>
+  <h4>Rewards</h4><ul class="sm">
+  <li>About <b>${Math.round(g)} gold</b> for a full clear${first?`, plus a <b>first clear bonus</b> of +50%`:''} and a <b>perfect clear bonus</b> of +25% if nobody falls (both only when you play by hand).</li>
+  <li>Experience for every hero in the party, ${['a little','a fair amount','a lot','the most'][d]}.</li>
+  <li>Gear: each enemy has a 22% chance to drop an item; the boss always drops one. Item odds: ${odds(w)}. Boss item odds: ${odds(wb)}.</li>
+  ${d>=2?'':'<li class="mut">Epic gear drops on Hard and Extreme only.</li>'}
+  ${d===3?`<li><b style="color:${RAR[4].c}">Legendary gear</b>: 15% from the boss when the boss is level 20 or higher.</li><li><b>Essence</b>: 25% chance from the boss.</li>`:'<li class="mut">Legendary gear and essences only drop on Extreme.</li>'}
+  ${d>=2?`<li><b>Mirror Mirror</b>: ${d===3?20:10}% chance from the boss.</li>`:''}
+  ${d===0&&S.tierDone<1?`<li>Counts towards the ${TIER_NEED} Easy clears that unlock your seven heroes (${S.easyClears} so far).</li>`:''}
+  ${autoOK(i,d)?'<li>Auto battle is available here (bosses are always fought by hand).</li>':'<li class="mut">Clear it once by hand to unlock auto battle here.</li>'}</ul>
+  <div class="row"><button class="btn" data-a="go" data-z="${i}" data-d="${d}">Fight</button><button class="btn ghost" data-a="close">Back</button></div>`}
 // ---------- battle screen ----------
 function ucard(u){const foe=u.side===1,act=B.cur===u,sel=UI.sel&&UI.sel.pool&&UI.sel.pool.includes(u),f=B.fl.filter(x=>x.uid===u.uid).pop();
   const tags=[];if(u.hp>0){if(u.st)tags.push([u.st.k==='poison'?`Poison ${u.st.n}`:STS[u.st.k].n,STS[u.st.k].c]);if(u.bl)tags.push([`Bleed ×${u.bl}`,'#ef8a80']);if(u.fes)tags.push(['Fester','#c9a0dc']);if(u.shield>0)tags.push([`Shield ${u.shield}`,'#e9d8a6']);
@@ -1077,6 +1093,7 @@ const GUIDE=[['Goal','Lead your banner through the regions. Clear any region on 
  ['Modes','Normal: fallen heroes are back after the battle, and you can quit battles. Hardcore: fallen heroes are lost forever (except your own hero) and battles can\'t be quit.']];
 // ===== events, patches, start =====
 const PATCHES=[
+ {v:'0.18.5',d:'23 Dec 2026',n:['Medium is a little harder.','Company: new buttons to equip the best gear for the whole party, or the whole bench, in one tap.','Battle: tapping a difficulty now shows what you can win there first: gold, item odds by rarity, Epic and Legendary chances, essences and Mirror Mirror, plus first and perfect clear bonuses.','Fixed: Epic gear could never drop in battle. It now drops on Hard and Extreme as intended.']},
  {v:'0.18.4',d:'23 Dec 2026',n:['Row placement matters again for your heroes. Warriors and Paladins deal 85% from the middle row and 60% from the back; Berserkers deal 60% from the back; Rogues 75% from the back. Rangers, Mages and Bards have no penalty. The penalty also applies to their heals and shields.','Area attacks hit rows further back for less: 100% front, 85% middle, 70% back.','Hero pages now explain every basic attack in full, including its scaling (for example, Sara\'s Twin Slash hits twice for 50% ATK each).','Your hero\'s ability slots now list every choice with its full description, so you can read each move before you pick it.']},
  {v:'0.18.3',d:'23 Dec 2026',n:['In battle, hold a move on your phone (or hover over it on a computer) to see exactly what it does: damage and what it scales with, targets, cost, cooldown and extra effects.','Tapping a move you can\'t use right now shows why instead of doing nothing.']},
  {v:'0.18.2',d:'23 Dec 2026',n:['Stat points: every stat now shows how many points are in it and how many you are adding, plus a preview of the new value.','Every stat has its own − and + buttons. Nothing is saved until you press Confirm, and Undo all clears what you added.','Auto-assign now only suggests points: you see where they go and still need to press Confirm (or Undo).']},
@@ -1151,7 +1168,9 @@ document.addEventListener('click',async e=>{if(UI.lp){UI.lp=0;if(e.target.closes
     case'buy':{const c=UI.sh,p=shopPrice(c.l,c.r);if(S.gold<p)break;S.gold-=p;const it=makeItem(c.l,c.r,c.sl,c.sl==='weapon'?c.w:null,null);S.items.push(it);save();toast(`Bought ${it.name}`);render();break}
     case'send':{const m=S.disp.find(x=>x.id===d.m),h=hero(d.id);if(!m||!h)break;h.away=S.battles+m.len;S.dact.push({h:h.id,n:m.n,until:S.battles+m.len,gold:m.gold,xp:m.xp});S.disp=S.disp.filter(x=>x!==m);save();render();break}
     case'estup':{const n=EST[S.est+1];if(n&&S.gold>=n.c){S.gold-=n.c;S.est++;save();render()}break}
-    case'go':runLoop(+d.z,+d.d);break;
+    case'pick':modal(rewardsInfo(+d.z,+d.d));break;
+    case'go':close();runLoop(+d.z,+d.d);break;
+    case'eqall':{const list=d.v==='party'?S.party.map(hero).filter(h=>h&&!h.dead):S.heroes.filter(h=>!h.dead&&!S.party.includes(h.id));let n=0;for(const h of list)n+=autoEquip(h);save();render();toast(n?`Equipped ${n} item${n>1?'s':''}`:'Everyone already has the best gear you own');break}
     case'bmv':{if(!B||!B.wait)break;const u=B.wait.u,id=u.moves[+d.i],m=MOVES[id];if(canUse(u,id)!==true)break;const nt=needTarget(m);
       if(!nt){if(m.tgt==='auto'||m.tgt==='self'||m.tgt==='allies'||m.tgt==='foes'||m.tgt==='frontrow')resolveChoice({id});break}
       const pool=targets(u,m);if(pool.length===1)resolveChoice({id,t:pool[0]});else{UI.sel={id,label:m.n,pool};drawB()}break}
