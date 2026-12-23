@@ -275,7 +275,7 @@ const R=(a,b)=>a+Math.random()*(b-a),RI=(a,b)=>Math.floor(R(a,b+1)),pick=a=>a[Ma
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const KEY='bnb_save_v6',OLDKEY='bnb_save_v5';
-const VER='0.18.5';
+const VER='0.18.6';
 
 // stats: core six take level points; sta/ene are bar sizes
 const CORE=['hp','atk','def','sat','sdf','spd'];
@@ -840,6 +840,7 @@ const regionOpen=i=>{const z=Z[i];if(z.tower)return(S.cd[0]||0)>=1;if(z.endless)
 const diffOpen=(i,d)=>Z[i].tower||Z[i].endless?d===1:d===0||(S.cd[i]||0)>=d;
 const ckey=(i,d)=>i+'_'+d;
 const autoOK=(i,d)=>!!S.manual[ckey(i,d)];
+const bossAutoOK=(i,d)=>!Z[i].tower&&!Z[i].endless&&d<=1&&autoOK(i,d);
 const runLen=(i)=>{const z=Z[i];return z.tower?1e9:z.endless?1e9:z.st};
 
 function stageFoes(run){const z=Z[run.z],d=run.d,st=run.stage;
@@ -855,7 +856,7 @@ function runHeroes(run){return partyHeroes().filter(h=>!run.ko[h.id])}
 
 async function playStage(run,opts={}){const sf=stageFoes(run),z=Z[run.z];
   const hs=runHeroes(run);if(!hs.length)return'loss';
-  B={z:run.z,d:run.d,run,label:sf.label,boss:!!sf.boss,log:[],fl:[],round:0,auto:opts.auto&&!sf.boss,H:hs.map(h=>mkHU(h,run.carry[h.id])),
+  B={z:run.z,d:run.d,run,label:sf.label,boss:!!sf.boss,log:[],fl:[],round:0,auto:opts.auto&&(!sf.boss||bossAutoOK(run.z,run.d)),H:hs.map(h=>mkHU(h,run.carry[h.id])),
     E:sf.list.map(([f,boss])=>mkEU(f,sf.L,boss,z.tower||z.endless?2:run.d)),draw:opts.draw||(async()=>{}),choose:opts.choose||null,ai:opts.ai||null,live:!!opts.choose};
   if(B.auto)run.usedAuto=true;
   const res=await fight();const L=sf.L;
@@ -1030,7 +1031,7 @@ function rewardsInfo(i,d){const z=Z[i],L0=z.lvl+DIFF[d].lv,L1=z.lvl+Math.floor((
   ${d===3?`<li><b style="color:${RAR[4].c}">Legendary gear</b>: 15% from the boss when the boss is level 20 or higher.</li><li><b>Essence</b>: 25% chance from the boss.</li>`:'<li class="mut">Legendary gear and essences only drop on Extreme.</li>'}
   ${d>=2?`<li><b>Mirror Mirror</b>: ${d===3?20:10}% chance from the boss.</li>`:''}
   ${d===0&&S.tierDone<1?`<li>Counts towards the ${TIER_NEED} Easy clears that unlock your seven heroes (${S.easyClears} so far).</li>`:''}
-  ${autoOK(i,d)?'<li>Auto battle is available here (bosses are always fought by hand).</li>':'<li class="mut">Clear it once by hand to unlock auto battle here.</li>'}</ul>
+  ${autoOK(i,d)?`<li>Auto battle is available here${d<=1?', boss included':' (the boss is always fought by hand)'}.</li>`:`<li class="mut">Clear it once by hand to unlock auto battle here${d<=1?', boss included':''}.</li>`}</ul>
   <div class="row"><button class="btn" data-a="go" data-z="${i}" data-d="${d}">Fight</button><button class="btn ghost" data-a="close">Back</button></div>`}
 // ---------- battle screen ----------
 function ucard(u){const foe=u.side===1,act=B.cur===u,sel=UI.sel&&UI.sel.pool&&UI.sel.pool.includes(u),f=B.fl.filter(x=>x.uid===u.uid).pop();
@@ -1042,7 +1043,7 @@ function ucard(u){const foe=u.side===1,act=B.cur===u,sel=UI.sel&&UI.sel.pool&&UI
   return sel?`<button class="${cl}" data-a="tgt" data-s="${u.side}" data-u="${u.uid}" aria-label="Target ${esc(u.name)}">${inner}</button>`:`<div class="${cl}">${inner}</div>`}
 function rowsHTML(list,foe){const o={F:0,M:1,B:2},us=[...list].sort((a,b)=>o[a.row]-o[b.row]);return `<div class="bu">${us.map(ucard).join('')}</div>`}
 function drawB(){if(!B)return;header();const z=Z[B.z],w=B.wait,u=w&&w.u;B.fl=B.fl||[];
-  const canAuto=!B.boss&&(Z[B.z].tower||Z[B.z].endless||autoOK(B.z,B.d));
+  const canAuto=B.boss?bossAutoOK(B.z,B.d):(Z[B.z].tower||Z[B.z].endless||autoOK(B.z,B.d));
   let panel='';if(u){if(UI.sel&&UI.sel.pool)panel=`<div class="bpan"><span><b>${esc(UI.sel.label)}</b>: choose a target</span><button class="btn sm ghost" data-a="bcancel">Cancel</button></div>`;
     else{const ms=u.moves.map((id,i)=>{const m=MOVES[id],ok=canUse(u,id),c=costOf(m),b=barOf(u,m);return `<button class="mvb" data-a="bmv" data-i="${i}" data-tip="${i}" ${ok===true?'':'aria-disabled="true"'}><b>${m.n}</b><span>${ok===true?(m.tier==='U'?'Ultimate':`${{L:'Light',M:'Medium',H:'Heavy'}[m.tier]} · ${c} ${b==='mix'?'split':b==='sta'?'Stamina':'Energy'}`):ok}</span></button>`}).join('');
       panel=`<div class="bpan"><div style="display:flex;justify-content:space-between"><b>${esc(u.name)}</b><span class="sm"><span style="color:#e0a43a">${Math.round(u.bar.sta)}</span> · <span style="color:#7fb0f0">${Math.round(u.bar.ene)}</span></span></div><div id="tip" class="tip" hidden></div><div class="mvg"><button class="mvb" data-a="bbasic" data-tip="basic"><b>${u.basic.n}</b><span>Basic · +20 to both bars</span></button>${ms}</div><p class="sm mut" style="margin:0">Hold a move (or hover on a computer) to see what it does.</p>${u.sil?'<p class="sm" style="color:#f0b46a">Silenced: only a basic attack this turn.</p>':''}</div>`}}
@@ -1089,10 +1090,11 @@ const GUIDE=[['Goal','Lead your banner through the regions. Clear any region on 
  ['Damage','Damage depends on the attack stat against the matching defence. Physical moves use ATK against DEF, special moves SP.ATK against SP.DEF. Adaptive moves use the higher stat. Only basic attacks, heals, counters and a few marked moves can crit (10% base).'],
  ['Your hero','Your hero never dies. Each ability slot can take the same slot\'s ability from any hero you own, up to 2 from the same hero.'],
  ['Gear','Six slots. Gear can\'t be above the hero\'s level. Epic and Legendary gear has a passive and essence slots. Essences drop from Extreme bosses.'],
- ['Auto','Auto unlocks for a region and difficulty after you clear it yourself. Bosses are always fought by hand. First and perfect clears give bonus gold only when played by hand.'],
+ ['Auto','Auto unlocks for a region and difficulty after you clear it yourself. On Easy and Medium it covers the boss too; on Hard and Extreme bosses are always fought by hand. First and perfect clears give bonus gold only when played by hand.'],
  ['Modes','Normal: fallen heroes are back after the battle, and you can quit battles. Hardcore: fallen heroes are lost forever (except your own hero) and battles can\'t be quit.']];
 // ===== events, patches, start =====
 const PATCHES=[
+ {v:'0.18.6',d:'23 Dec 2026',n:['Auto battle on Easy and Medium now covers the boss as well, once you have cleared that region and difficulty by hand. Hard and Extreme bosses are still fought by hand.']},
  {v:'0.18.5',d:'23 Dec 2026',n:['Medium is a little harder.','Company: new buttons to equip the best gear for the whole party, or the whole bench, in one tap.','Battle: tapping a difficulty now shows what you can win there first: gold, item odds by rarity, Epic and Legendary chances, essences and Mirror Mirror, plus first and perfect clear bonuses.','Fixed: Epic gear could never drop in battle. It now drops on Hard and Extreme as intended.']},
  {v:'0.18.4',d:'23 Dec 2026',n:['Row placement matters again for your heroes. Warriors and Paladins deal 85% from the middle row and 60% from the back; Berserkers deal 60% from the back; Rogues 75% from the back. Rangers, Mages and Bards have no penalty. The penalty also applies to their heals and shields.','Area attacks hit rows further back for less: 100% front, 85% middle, 70% back.','Hero pages now explain every basic attack in full, including its scaling (for example, Sara\'s Twin Slash hits twice for 50% ATK each).','Your hero\'s ability slots now list every choice with its full description, so you can read each move before you pick it.']},
  {v:'0.18.3',d:'23 Dec 2026',n:['In battle, hold a move on your phone (or hover over it on a computer) to see exactly what it does: damage and what it scales with, targets, cost, cooldown and extra effects.','Tapping a move you can\'t use right now shows why instead of doing nothing.']},
