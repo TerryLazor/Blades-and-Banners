@@ -276,7 +276,7 @@ const R=(a,b)=>a+Math.random()*(b-a),RI=(a,b)=>Math.floor(R(a,b+1)),pick=a=>a[Ma
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const KEY='bnb_save_v6',OLDKEY='bnb_save_v5';
-const VER='0.18.7';
+const VER='0.18.8';
 
 // stats: core six take level points; sta/ene are bar sizes
 const CORE=['hp','atk','def','sat','sdf','spd'];
@@ -608,7 +608,11 @@ const alive=()=>S.heroes.filter(h=>!h.dead);
 const available=h=>!h.dead&&!(h.inj>S.battles)&&!(h.away>S.battles);
 const partyHeroes=()=>S.party.map(hero).filter(h=>h&&available(h));
 const rowOf=h=>S.form[h.id]||(h.key?HEROES[h.key].row:CLASSES[h.cls].row);
-function ensureParty(){S.party=S.party.filter(id=>{const h=hero(id);return h&&!h.dead});if(!S.party.includes(S.me))S.party.unshift(S.me);S.party=S.party.slice(0,5)}
+const ROWMAX={F:3,M:3,B:2},ROWNM={F:'Front',M:'Middle',B:'Back'};
+const rowCount=(r,except)=>S.party.map(hero).filter(h=>h&&h.id!==except&&rowOf(h)===r).length;
+const penOf=h=>ROWPEN[h.cls]?ROWPEN[h.cls][rowOf(h)]:1;
+function fitRows(){const seen={F:0,M:0,B:0};for(const id of S.party){const h=hero(id);if(!h)continue;let r=rowOf(h);if(seen[r]>=ROWMAX[r]){const pen=x=>ROWPEN[h.cls]?ROWPEN[h.cls][x]||1:1;const ix={F:0,M:1,B:2},o=r,pref=['F','M','B'].sort((a,b)=>pen(b)-pen(a)||Math.abs(ix[a]-ix[o])-Math.abs(ix[b]-ix[o]));r=pref.find(x=>seen[x]<ROWMAX[x])||r;S.form[id]=r}seen[r]++}}
+function ensureParty(){S.party=S.party.filter(id=>{const h=hero(id);return h&&!h.dead});if(!S.party.includes(S.me))S.party.unshift(S.me);S.party=S.party.slice(0,5);fitRows()}
 
 // ---- unlocks ----
 const TIER_NEED=10;
@@ -940,10 +944,10 @@ function unlockCard(){if(S.tierDone>=1)return '';const n=Math.min(TIER_NEED,S.ea
   return `<div class="card" style="border-color:var(--gold)"><b>Raise your banner</b><p class="sm" style="margin:6px 0">Clear any region on Easy ${TIER_NEED} times and seven heroes will answer your call: Voltaria, Trutheenah, Zenera, Anthony, Theron, Sidd and Sara.</p>${bar(n,TIER_NEED,'var(--gold)')}<p class="sm mut">${n} of ${TIER_NEED} Easy clears</p></div>`}
 function vTeam(){ensureParty();const p=S.party.map(hero).filter(Boolean),rest=S.heroes.filter(h=>!S.party.includes(h.id)&&!h.dead);
   return `${unlockCard()}<h2>Party <span class="mut sm">${p.length} of 5</span></h2><div class="row"><button class="btn sm ghost" data-a="eqall" data-v="party">Equip best for the party</button></div><div class="grid">${p.map(h=>hcard(h,true)).join('')}</div>
-  <p class="sm mut">Tap a hero to see them. Front row heroes can be reached by every enemy; the back row is safest. Benched heroes train after every battle.</p>
+  <p class="sm mut">Rows: Front ${rowCount('F')}/3 · Middle ${rowCount('M')}/3 · Back ${rowCount('B')}/2. Tap a hero to change their row. Every enemy can reach the front row; the back row is safest. Benched heroes train after every battle.</p>
   ${rest.length?`<h2>Bench</h2><div class="row"><button class="btn sm ghost" data-a="eqall" data-v="bench">Equip best for the bench</button></div><div class="grid">${rest.map(h=>hcard(h)).join('')}</div>`:''}
   <h2>Coming soon</h2><div class="grid">${COMING.map(([n,d])=>`<div class="hc" style="opacity:.6"><span class="hn">${n}</span><span class="hs">${d}</span><span class="hs">Arrives in a later update</span></div>`).join('')}</div>`}
-function hcard(h,inP){const s=stats(h);return `<button class="hc ${inP?'inp':''}" data-a="hero" data-id="${h.id}"><div style="display:flex;gap:10px;align-items:center">${ava(h,48)}<div><span class="hn">${esc(nameOf(h))}${h.main?'<i class="you">You</i>':''}</span><br><span class="hs">Lv ${h.lvl} ${clsName(h)}${inP?' · '+{F:'Front',M:'Middle',B:'Back'}[rowOf(h)]:''}</span></div></div>${bar(h.xp,need(h.lvl),'var(--gold)')}<span class="hs">Power ${power(s)}${ptsFree(h)>0?` · <b style="color:var(--gold)">${ptsFree(h)} points</b>`:''}</span><span class="hs">${statusTxt(h)}</span></button>`}
+function hcard(h,inP){const s=stats(h);return `<button class="hc ${inP?'inp':''}" data-a="hero" data-id="${h.id}"><div style="display:flex;gap:10px;align-items:center">${ava(h,48)}<div><span class="hn">${esc(nameOf(h))}${h.main?'<i class="you">You</i>':''}</span><br><span class="hs">Lv ${h.lvl} ${clsName(h)}${inP?' · '+{F:'Front',M:'Middle',B:'Back'}[rowOf(h)]:''}</span></div></div>${bar(h.xp,need(h.lvl),'var(--gold)')}<span class="hs">Power ${power(s)}${ptsFree(h)>0?` · <b style="color:var(--gold)">${ptsFree(h)} points</b>`:''}</span><span class="hs">${statusTxt(h)}</span>${inP&&penOf(h)<1?`<span class="hs" style="color:#f0b46a;font-weight:700">⚠ Weaker here: ${Math.round(penOf(h)*100)}% damage in the ${ROWNM[rowOf(h)].toLowerCase()} row</span>`:''}</button>`}
 function vJobs(){const free=S.heroes.filter(h=>!h.dead&&!S.party.includes(h.id)&&!(h.away>S.battles)&&!(h.inj>S.battles));
   return `<p class="sm mut">Send a benched hero on a mission. They're away for 2–3 battles and come back with gold and experience.</p>
   ${S.dact.map(a=>`<div class="card"><b>${esc(nameOf(hero(a.h)||{n:'?'}))}</b> is on <b>${a.n}</b>, back after ${a.until-S.battles} more battle${a.until-S.battles>1?'s':''}.</div>`).join('')}
@@ -961,7 +965,7 @@ function heroSheet(h){const s=stats(h),x=CLASSES[h.cls],pk=pasOf(h),pa=UI.pa&&UI
   <div class="stats" style="margin-top:6px">${['sta','ene'].map(k=>`<div><b>${s[k]}</b><span>${STN[k]}</span></div>`).join('')}${['crit','cd','ls'].map(k=>`<div><b>${s[k]}%</b><span>${STN[k]}</span></div>`).join('')}</div>
   ${ptsFree(h)>0?`<div class="note sm"><b>${free}</b> point${free===1?'':'s'} left to spend${pn?` · <b>${pn}</b> waiting for Confirm`:''}<div class="row" style="margin-top:8px"><button class="btn sm" data-a="ptok" data-id="${h.id}" ${pn?'':'disabled'}>Confirm</button><button class="btn sm ghost" data-a="ptr" data-id="${h.id}" ${pn?'':'disabled'}>Undo all</button><button class="btn sm ghost" data-a="ptauto" data-id="${h.id}" ${free>0?'':'disabled'}>Auto-assign</button></div><span class="mut">Nothing is saved until you press Confirm. Confirmed points can only be reset with Rebuild.</span></div>`:`<p class="sm mut">All points spent. Rebuild to reset them.</p>`}
   <div class="row"><button class="btn sm ghost" data-a="reroll" data-id="${h.id}">Rebuild (${h.rr?'Mirror Mirror':'free'})</button>${!h.main&&!h.dead?`<button class="btn sm ${inP?'ghost':''}" data-a="ptog" data-id="${h.id}">${inP?'Move to bench':'Add to party'}</button>`:''}
-  ${inP?`<label class="sm">Row <select data-a="row" data-id="${h.id}">${['F','M','B'].map(r=>`<option value="${r}" ${rowOf(h)===r?'selected':''}>${{F:'Front',M:'Middle',B:'Back'}[r]}${ROWPEN[h.cls]&&ROWPEN[h.cls][r]<1?` (${Math.round(ROWPEN[h.cls][r]*100)}% damage)`:''}</option>`).join('')}</select></label>`:''}
+  ${inP?`<label class="sm">Row <select data-a="row" data-id="${h.id}">${['F','M','B'].map(r=>{const full=rowOf(h)!==r&&rowCount(r,h.id)>=ROWMAX[r];return `<option value="${r}" ${rowOf(h)===r?'selected':''} ${full?'disabled':''}>${ROWNM[r]}${ROWPEN[h.cls]&&ROWPEN[h.cls][r]<1?` (${Math.round(ROWPEN[h.cls][r]*100)}% damage)`:''}${full?' (full)':''}</option>`}).join('')}</select></label>`:''}
   ${!inP&&!h.dead?`<label class="sm">Trains <select data-a="tf" data-id="${h.id}">${CORE.map(k=>`<option value="${k}" ${(h.tf||bestTrait(h))===k?'selected':''}>${STN[k]}</option>`).join('')}</select></label>`:''}</div>
   <h4>Abilities</h4>${moveList(h,kit)}
   <h4>Gear</h4><div class="grid">${SLOTS.map(sl=>{const it=item(h.gear[sl]);return `<button class="hc" data-a="slot" data-id="${h.id}" data-sl="${sl}"><span class="hs">${SLN[sl]}${sl==='weapon'?' · '+WEAPON[weaponOf(h)]:''}</span>${it?`<span style="color:${RAR[it.rar].c};font-weight:700">${esc(it.name)}</span><span class="hs">Lv ${it.lvl}</span>`:'<span class="hs">Empty</span>'}</button>`}).join('')}</div>
@@ -1063,6 +1067,8 @@ function chooseUI(u){return new Promise(res=>{B.wait={u,res};UI.sel=null;drawB()
 function resolveChoice(c){if(!B||!B.wait)return;const r=B.wait.res;B.wait=null;UI.sel=null;r(c)}
 
 async function runLoop(zi,d){const z=Z[zi];ensureParty();if(!partyHeroes().length)return toast('Nobody in your party can fight');
+  const weak=partyHeroes().filter(h=>penOf(h)<1);
+  if(weak.length){const ok=await ask(`<h3>Check your formation</h3><p class="sm">These heroes are in a row where they're weaker:</p><ul class="sm">${weak.map(h=>`<li><b>${esc(nameOf(h))}</b> (${clsName(h)}) deals ${Math.round(penOf(h)*100)}% damage in the ${ROWNM[rowOf(h)].toLowerCase()} row.</li>`).join('')}</ul><div class="row"><button class="btn" data-a="ans" data-v="1">Fight anyway</button><button class="btn ghost" data-a="ans" data-v="">Fix formation</button></div>`);if(!ok){UI.tab='co';UI.sub.co='team';render();return}}
   if(S.mode==='hard'){const ok=await ask(`<h3>Hardcore battle</h3><p>Battles can't be quit once they start. A hero who falls is <b>lost forever</b>.</p><div class="row"><button class="btn red" data-a="ans" data-v="1">Fight</button><button class="btn ghost" data-a="ans" data-v="">Not now</button></div>`);if(!ok)return}
   const run=newRun(zi,d),rep=[];let how='clear',auto=false;B=null;
   for(run.stage=1;;run.stage++){if(!z.tower&&!z.endless&&run.stage>z.st)break;
@@ -1095,6 +1101,7 @@ const GUIDE=[['Goal','Lead your banner through the regions. Clear any region on 
  ['Modes','Normal: fallen heroes are back after the battle, and you can quit battles. Hardcore: fallen heroes are lost forever (except your own hero) and battles can\'t be quit.']];
 // ===== events, patches, start =====
 const PATCHES=[
+ {v:'0.18.8',d:'23 Dec 2026',n:['Formation limits: at most 3 heroes in the front row, 3 in the middle and 2 in the back. A row can hold just one hero. Full rows are greyed out in the row picker.','Warnings: picking a row where a hero is weaker tells you how much, party cards show a warning, and before a battle you get a reminder with Fight anyway or Fix formation.']},
  {v:'0.18.7',d:'23 Dec 2026',n:['Fixed: on a computer, hovering over moves in battle was unreliable and the details box pushed the moves down, so it kept showing the wrong move. The box now floats above the moves without moving anything, and it follows whichever move your mouse is on.']},
  {v:'0.18.6',d:'23 Dec 2026',n:['Auto battle on Easy and Medium now covers the boss as well, once you have cleared that region and difficulty by hand. Hard and Extreme bosses are still fought by hand.']},
  {v:'0.18.5',d:'23 Dec 2026',n:['Medium is a little harder.','Company: new buttons to equip the best gear for the whole party, or the whole bench, in one tap.','Battle: tapping a difficulty now shows what you can win there first: gold, item odds by rarity, Epic and Legendary chances, essences and Mirror Mirror, plus first and perfect clear bonuses.','Fixed: Epic gear could never drop in battle. It now drops on Hard and Extreme as intended.']},
@@ -1155,7 +1162,7 @@ document.addEventListener('click',async e=>{if(UI.lp){UI.lp=0;if(e.target.closes
     case'rra':UI.rr.asp=d.v;openReroll(UI.rr.id);break;
     case'rrt':UI.rr.tr=d.v;openReroll(UI.rr.id);break;
     case'rrok':{const h=hero(UI.rr.id);if(h.rr){if(S.mirror<1)return toast('You need a Mirror Mirror');S.mirror--}h.rr=(h.rr||0)+1;h.asp=UI.rr.asp;h.tr=UI.rr.tr;h.pts={};UI.pa=null;save();toast('Rebuilt. Spend your points again.');openHero(h.id);render();break}
-    case'ptog':{const id=d.id;if(S.party.includes(id))S.party=S.party.filter(x=>x!==id);else{if(S.party.length>=5)return toast('The party is full (5)');S.party.push(id)}save();openHero(id,1);render();break}
+    case'ptog':{const id=d.id;if(S.party.includes(id))S.party=S.party.filter(x=>x!==id);else{if(S.party.length>=5)return toast('The party is full (5)');S.party.push(id);fitRows()}save();openHero(id,1);render();break}
     case'slot':openSlot(d.id,d.sl);break;
     case'eq':{const h=hero(d.id),it=item(d.i);equip(h,it);save();openHero(h.id);render();break}
     case'uneq':{const h=hero(d.id);unequip(h,d.sl);save();openHero(h.id);render();break}
@@ -1192,7 +1199,8 @@ document.addEventListener('click',async e=>{if(UI.lp){UI.lp=0;if(e.target.closes
     case'reset':{const ok=await ask(`<h3>Start over?</h3><p>This deletes your current save.</p><div class="row"><button class="btn red" data-a="ans" data-v="1">Delete and start over</button><button class="btn ghost" data-a="ans" data-v="">Cancel</button></div>`);if(ok){S=fresh();UI.cr=null;save();render()}break}
   }});
 document.addEventListener('change',async e=>{const el=e.target.closest('[data-a]');if(!el)return;const d=el.dataset;
-  if(d.a==='row'){S.form[d.id]=el.value;save();openHero(d.id,1);render()}
+  if(d.a==='row'){const h=hero(d.id),r=el.value;if(rowCount(r,h.id)>=ROWMAX[r]){toast(`The ${ROWNM[r].toLowerCase()} row is full (${ROWMAX[r]} at most)`);openHero(d.id,1);return}
+    S.form[d.id]=r;save();const p=penOf(h);if(p<1)toast(`${nameOf(h)} deals ${Math.round(p*100)}% damage from the ${ROWNM[r].toLowerCase()} row`);openHero(d.id,1);render()}
   if(d.a==='tf'){hero(d.id).tf=el.value;save()}
   if(d.a==='mvpick'){const h=hero(d.id),i=+d.i,v=el.value;h.mv=h.mv||[];if(v===CLASS_KIT[h.cls][i]){h.mv[i]=null}else{const src=S.heroes.find(x=>x.key&&HEROES[x.key].kit[i]===v);
       if(src&&borrowCount(h,src.key,i)>=2){toast('At most 2 abilities from the same hero');openHero(h.id,1);return}
