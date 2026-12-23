@@ -276,7 +276,7 @@ const R=(a,b)=>a+Math.random()*(b-a),RI=(a,b)=>Math.floor(R(a,b+1)),pick=a=>a[Ma
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const KEY='bnb_save_v6',OLDKEY='bnb_save_v5';
-const VER='0.18.8';
+const VER='0.18.9';
 
 // stats: core six take level points; sta/ene are bar sizes
 const CORE=['hp','atk','def','sat','sdf','spd'];
@@ -653,7 +653,7 @@ function mkEU(f,L,boss,d){const el=EK.dm[d]||1,a=(EK.a0+EK.a1*(L-1))*f[4]*(boss?
 
 // ---- effective stats ----
 const MULK={atk:1,def:1,sat:1,sdf:1,spd:1};
-function S_(u,k){let v=u.s[k]||0;let add=0;for(const f of u.fx)if(f.k===k)add+=f.v;
+function S_(u,k,ign){let v=u.s[k]||0;let add=0;for(const f of u.fx)if(f.k===k&&!(ign==='neg'&&f.v<0)&&!(ign==='pos'&&f.v>0))add+=f.v;
   if(MULK[k]){v*=Math.max(.2,1+add);
     if(k==='def'||k==='sdf')v*=1+(u.sf||0)/100;if(k==='sat'&&u.af)v*=1+u.af/100;
     if(u.pas==='stolenlight'&&(k==='atk'||k==='sat'))v*=1+Math.min(.3,.1*live(foesOf(u)).filter(t=>isSt(t,'burn')).length);
@@ -674,30 +674,31 @@ function frontRow(u){const foes=live(foesOf(u)),r=rowsAlive(foes)[0];return foes
 function scType(a,sc){if(a.main&&['atk','sat','grit','mix'].includes(sc))sc='adapt';
   if(sc==='auto')sc='adapt';
   if(sc==='adapt'){const x=S_(a,'atk'),y=S_(a,'sat');sc=Math.abs(x-y)<=.1*Math.max(x,y)?'mix':x>y?'atk':'sat'}return sc}
-function rawDmg(a,t,m,sc,o){const K=40*a.lvl+40,pen=k=>{let p=0;if(k==='def'){if(a.ess.has('ashred'))p+=.1;if(a.ess.has('twin'))p+=.05}else{if(a.ess.has('sshred'))p+=.1;if(a.ess.has('twin'))p+=.05}
-    if(k==='sdf'&&o.ignSdf)p+=o.ignSdf;p=Math.min(.4,p);if(t.ess.has('fortify'))p*=.85;let d=S_(t,k)*(1-p);
+function rawDmg(a,t,m,sc,o){const K=40*a.lvl+40,A_=k=>S_(a,k,o.crit?'neg':null),pen=k=>{let p=0;if(k==='def'){if(a.ess.has('ashred'))p+=.1;if(a.ess.has('twin'))p+=.05}else{if(a.ess.has('sshred'))p+=.1;if(a.ess.has('twin'))p+=.05}
+    if(k==='sdf'&&o.ignSdf)p+=o.ignSdf;p=Math.min(.4,p);if(t.ess.has('fortify'))p*=.85;let d=S_(t,k,o.crit?'pos':null)*(1-p);
     const flat=(k==='def'&&a.ess.has('abreak'))||(k==='sdf'&&a.ess.has('sbreak'))?3*a.essLvl:0;d=Math.max(0,d-flat*(t.ess.has('fortify')?.85:1));if(o.noDef)d=0;return d},
     f=(A,D)=>2.2*A*m*K/(K+D);
-  if(sc==='atk')return{d:f(S_(a,'atk'),pen('def')),phys:1};if(sc==='sat')return{d:f(S_(a,'sat'),pen('sdf')),phys:0};
-  if(sc==='def')return{d:f(S_(a,'def'),pen('def')),phys:1};
-  if(sc==='grit'){const A=(S_(a,'atk')+S_(a,'sat'))/2,dd=pen('def'),ds=pen('sdf');return{d:f(A,Math.min(dd,ds)),phys:dd<=ds?1:0}}
-  if(sc==='weak'){const x=S_(a,'atk'),y=S_(a,'sat'),dd=pen('def'),ds=pen('sdf');return{d:f(Math.max(x,y),Math.min(dd,ds)),phys:dd<=ds?1:0}}
-  return{d:f(S_(a,'atk'),pen('def'))/2+f(S_(a,'sat'),pen('sdf'))/2,phys:.5}}
+  if(sc==='atk')return{d:f(A_('atk'),pen('def')),phys:1};if(sc==='sat')return{d:f(A_('sat'),pen('sdf')),phys:0};
+  if(sc==='def')return{d:f(A_('def'),pen('def')),phys:1};
+  if(sc==='grit'){const A=(A_('atk')+A_('sat'))/2,dd=pen('def'),ds=pen('sdf');return{d:f(A,Math.min(dd,ds)),phys:dd<=ds?1:0}}
+  if(sc==='weak'){const x=A_('atk'),y=A_('sat'),dd=pen('def'),ds=pen('sdf');return{d:f(Math.max(x,y),Math.min(dd,ds)),phys:dd<=ds?1:0}}
+  return{d:f(A_('atk'),pen('def'))/2+f(A_('sat'),pen('sdf'))/2,phys:.5}}
 
 // returns damage dealt (0 = blocked/missed)
 function hit(a,t,m,o={}){
   if(!t||t.hp<=0||a.hp<=0)return 0;
   if(t.block>0){log(`${nm(t)} blocks the attack`);return 0}
   if(t.dodge&&!o.sure&&!o.dot){const ok=Math.random()*100<t.dodge;t.dodge=0;if(ok){log(`${nm(t)} dodges`);return 0}}
-  const sc=scType(a,o.sc||'atk');let{d,phys}=rawDmg(a,t,m,sc,{ignSdf:o.ignSdf,noDef:o.noDef});
+  const sc=scType(a,o.sc||'atk');let crit=false;if(o.canCrit&&(a.sureCrit||Math.random()*100<S_(a,'crit'))){crit=true;a.sureCrit=0}
+  let{d,phys}=rawDmg(a,t,m,sc,{ignSdf:o.ignSdf,noDef:o.noDef,crit});
   d*=R(.92,1.08);
   if(a.side===0&&ROWPEN[a.cls])d*=ROWPEN[a.cls][a.row]||1;if(o.aoe)d*=AOEROW[t.row]||1;
   if(o.ability&&a.ess.has('mastery'))d*=1.12;if(o.basic&&a.ess.has('edge'))d*=1.15;
   if(a.ess.has('execute')&&t.hp<t.max*.4)d*=1.3;if(a.first&&a.ess.has('opening'))d*=1.6;a.first=0;
   if(a.pas==='static'&&isSt(t,'para'))d*=1.1;if(a.pas==='huntersmark'&&a.bl)d*=1+.1*a.bl;if(a.bleeder&&a.bl&&a.pas!=='huntersmark')d*=1+.1*a.bl;
-  let crit=false;if(o.canCrit&&(a.sureCrit||Math.random()*100<S_(a,'crit'))){crit=true;a.sureCrit=0;d*=1+S_(a,'cd')/100}
-  let dr=S_(t,'dr')+(t.s.dr||0)+(alliesOf(t).some(x=>x.hp>0&&x.ess.has('radaura'))?5:0);dr=Math.min(25,dr);d*=1-dr/100;
-  if(t.mirror>0&&phys)d*=1-.25*phys;
+  if(crit)d*=1+S_(a,'cd')/100;
+  let dr=(crit?0:S_(t,'dr'))+(t.s.dr||0)+(alliesOf(t).some(x=>x.hp>0&&x.ess.has('radaura'))?5:0);dr=Math.min(25,dr);d*=1-dr/100;
+  if(t.mirror>0&&phys&&!crit)d*=1-.25*phys;
   // Sara's parry
   if(t.pas==='comeatme'&&o.single&&!o.counter&&t.parryCd<=0&&d>=t.max*.05){t.parryCd=t.furyT>0?1:2;log(`${nm(t)} parries`);counter(t,a,.35);return 0}
   if(t.pas==='bedrock')d=Math.min(d,t.max*(t.bedrock15>0?.15:.25));
@@ -1094,13 +1095,14 @@ const GUIDE=[['Goal','Lead your banner through the regions. Clear any region on 
  ['Turns','Each round, everyone acts in order of SPD. On your turn, pick a basic attack (refills 20 Stamina and Energy) or an ability. Abilities cost Light 15, Medium 25 or Heavy 35. Each bar refills 10 every round. You can\'t use the same ability twice in a row. Ultimates start on cooldown.'],
  ['Reach','Warriors, Paladins and Berserkers hit the first row that still has enemies. Rangers, Mages and Bards reach the first two rows. Rogues reach any row. A taunt forces single-target attacks onto the taunter; area attacks still hit everyone.'],
  ['Statuses','Burn halves SP.ATK, Freeze halves ATK, Paralysis halves SPD, all until cleansed. Poison grows by 1/32 of max HP each round, and fades over 2 rounds after a cleanse. Sleep lasts 1–3 turns. Only one of these at a time. Bleed (5% per stack, up to 3) and Fester (healing halved for 2 rounds) stack on top. Heroes are immune to the status they apply.'],
- ['Damage','Damage depends on the attack stat against the matching defence. Physical moves use ATK against DEF, special moves SP.ATK against SP.DEF. Adaptive moves use the higher stat. Only basic attacks, heals, counters and a few marked moves can crit (10% base).'],
+ ['Damage','Damage depends on the attack stat against the matching defence. Physical moves use ATK against DEF, special moves SP.ATK against SP.DEF. Adaptive moves use the higher stat. Only basic attacks, heals, counters and a few marked moves can crit (10% base). A crit ignores the attacker\'s stat drops, the target\'s defence boosts and temporary damage reduction from abilities, but not statuses, shields or Block.'],
  ['Your hero','Your hero never dies. Each ability slot can take the same slot\'s ability from any hero you own, up to 2 from the same hero.'],
  ['Gear','Six slots. Gear can\'t be above the hero\'s level. Epic and Legendary gear has a passive and essence slots. Essences drop from Extreme bosses.'],
  ['Auto','Auto unlocks for a region and difficulty after you clear it yourself. On Easy and Medium it covers the boss too; on Hard and Extreme bosses are always fought by hand. First and perfect clears give bonus gold only when played by hand.'],
  ['Modes','Normal: fallen heroes are back after the battle, and you can quit battles. Hardcore: fallen heroes are lost forever (except your own hero) and battles can\'t be quit.']];
 // ===== events, patches, start =====
 const PATCHES=[
+ {v:'0.18.9',d:'23 Dec 2026',n:['Critical hits now work like in Pokémon: a crit ignores the attacker\'s lowered ATK or SP.ATK, the target\'s raised DEF or SP.DEF, and temporary damage reduction from abilities (such as Lightning Rod, Hold the Pass or Mirror Crystal). Statuses like Burn and Freeze still apply, and so do shields, Block, Bedrock and damage reduction from gear and essences.']},
  {v:'0.18.8',d:'23 Dec 2026',n:['Formation limits: at most 3 heroes in the front row, 3 in the middle and 2 in the back. A row can hold just one hero. Full rows are greyed out in the row picker.','Warnings: picking a row where a hero is weaker tells you how much, party cards show a warning, and before a battle you get a reminder with Fight anyway or Fix formation.']},
  {v:'0.18.7',d:'23 Dec 2026',n:['Fixed: on a computer, hovering over moves in battle was unreliable and the details box pushed the moves down, so it kept showing the wrong move. The box now floats above the moves without moving anything, and it follows whichever move your mouse is on.']},
  {v:'0.18.6',d:'23 Dec 2026',n:['Auto battle on Easy and Medium now covers the boss as well, once you have cleared that region and difficulty by hand. Hard and Extreme bosses are still fought by hand.']},
