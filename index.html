@@ -253,7 +253,8 @@ html.red .btn.ghost{background:#fffaf9}
 .mvb span{font-size:11px;color:var(--mut)}.mvb:disabled,.mvb[aria-disabled=true]{opacity:.45}
 .mvb{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 .mvopt{margin-top:8px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--pan)}.mvopt.on{border-color:var(--gold)}
-.tip{background:var(--pan2);border:1px solid var(--gold);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.45}
+.bpan{position:relative}
+.tip{position:absolute;left:0;right:0;bottom:calc(100% + 6px);z-index:20;pointer-events:none;background:var(--pan2);border:1px solid var(--gold);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.45;box-shadow:0 6px 24px #0006}
 nav{grid-template-columns:repeat(4,minmax(0,1fr))!important}
 </style>
 <header><div class="in"><div><h1>Banners and Blades</h1><div class="clan" id="clan"></div></div><div style="display:flex;gap:6px"><button class="pill" data-a="guide" aria-label="How to play" style="cursor:pointer;color:var(--gold)">?</button><span class="pill g" id="gold"></span></div></div></header>
@@ -275,7 +276,7 @@ const R=(a,b)=>a+Math.random()*(b-a),RI=(a,b)=>Math.floor(R(a,b+1)),pick=a=>a[Ma
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const KEY='bnb_save_v6',OLDKEY='bnb_save_v5';
-const VER='0.18.6';
+const VER='0.18.7';
 
 // stats: core six take level points; sta/ene are bar sizes
 const CORE=['hp','atk','def','sat','sdf','spd'];
@@ -1046,7 +1047,7 @@ function drawB(){if(!B)return;header();const z=Z[B.z],w=B.wait,u=w&&w.u;B.fl=B.f
   const canAuto=B.boss?bossAutoOK(B.z,B.d):(Z[B.z].tower||Z[B.z].endless||autoOK(B.z,B.d));
   let panel='';if(u){if(UI.sel&&UI.sel.pool)panel=`<div class="bpan"><span><b>${esc(UI.sel.label)}</b>: choose a target</span><button class="btn sm ghost" data-a="bcancel">Cancel</button></div>`;
     else{const ms=u.moves.map((id,i)=>{const m=MOVES[id],ok=canUse(u,id),c=costOf(m),b=barOf(u,m);return `<button class="mvb" data-a="bmv" data-i="${i}" data-tip="${i}" ${ok===true?'':'aria-disabled="true"'}><b>${m.n}</b><span>${ok===true?(m.tier==='U'?'Ultimate':`${{L:'Light',M:'Medium',H:'Heavy'}[m.tier]} · ${c} ${b==='mix'?'split':b==='sta'?'Stamina':'Energy'}`):ok}</span></button>`}).join('');
-      panel=`<div class="bpan"><div style="display:flex;justify-content:space-between"><b>${esc(u.name)}</b><span class="sm"><span style="color:#e0a43a">${Math.round(u.bar.sta)}</span> · <span style="color:#7fb0f0">${Math.round(u.bar.ene)}</span></span></div><div id="tip" class="tip" hidden></div><div class="mvg"><button class="mvb" data-a="bbasic" data-tip="basic"><b>${u.basic.n}</b><span>Basic · +20 to both bars</span></button>${ms}</div><p class="sm mut" style="margin:0">Hold a move (or hover on a computer) to see what it does.</p>${u.sil?'<p class="sm" style="color:#f0b46a">Silenced: only a basic attack this turn.</p>':''}</div>`}}
+      panel=`<div class="bpan"><div id="tip" class="tip" hidden></div><div style="display:flex;justify-content:space-between"><b>${esc(u.name)}</b><span class="sm"><span style="color:#e0a43a">${Math.round(u.bar.sta)}</span> · <span style="color:#7fb0f0">${Math.round(u.bar.ene)}</span></span></div><div class="mvg"><button class="mvb" data-a="bbasic" data-tip="basic"><b>${u.basic.n}</b><span>Basic · +20 to both bars</span></button>${ms}</div><p class="sm mut" style="margin:0">Hold a move (or hover on a computer) to see what it does.</p>${u.sil?'<p class="sm" style="color:#f0b46a">Silenced: only a basic attack this turn.</p>':''}</div>`}}
   $('#view').innerHTML=`<div class="bwrap"><div class="bhd"><div><b>${z.n}</b><br><span class="sm mut">${z.tower||z.endless?'':DIFF[B.d].n+' · '}${B.label} · Round ${B.round}</span></div><div style="display:flex;gap:6px">${canAuto?`<button class="btn sm ${B.auto?'':'ghost'}" data-a="bauto">${B.auto?'Auto on':'Auto'}</button>`:''}${S.mode==='normal'?`<button class="btn sm ghost" data-a="bquit">Quit</button>`:''}</div></div>
   <div class="bside foe">${rowsHTML(B.E,true)}</div><div class="blog">${B.log.slice(-3).map(x=>`<div>${x}</div>`).join('')}</div><div class="bside">${rowsHTML(B.H,false)}</div>${panel}</div>`;
   B.fl=[]}
@@ -1094,6 +1095,7 @@ const GUIDE=[['Goal','Lead your banner through the regions. Clear any region on 
  ['Modes','Normal: fallen heroes are back after the battle, and you can quit battles. Hardcore: fallen heroes are lost forever (except your own hero) and battles can\'t be quit.']];
 // ===== events, patches, start =====
 const PATCHES=[
+ {v:'0.18.7',d:'23 Dec 2026',n:['Fixed: on a computer, hovering over moves in battle was unreliable and the details box pushed the moves down, so it kept showing the wrong move. The box now floats above the moves without moving anything, and it follows whichever move your mouse is on.']},
  {v:'0.18.6',d:'23 Dec 2026',n:['Auto battle on Easy and Medium now covers the boss as well, once you have cleared that region and difficulty by hand. Hard and Extreme bosses are still fought by hand.']},
  {v:'0.18.5',d:'23 Dec 2026',n:['Medium is a little harder.','Company: new buttons to equip the best gear for the whole party, or the whole bench, in one tap.','Battle: tapping a difficulty now shows what you can win there first: gold, item odds by rarity, Epic and Legendary chances, essences and Mirror Mirror, plus first and perfect clear bonuses.','Fixed: Epic gear could never drop in battle. It now drops on Hard and Extreme as intended.']},
  {v:'0.18.4',d:'23 Dec 2026',n:['Row placement matters again for your heroes. Warriors and Paladins deal 85% from the middle row and 60% from the back; Berserkers deal 60% from the back; Rogues 75% from the back. Rangers, Mages and Bards have no penalty. The penalty also applies to their heals and shields.','Area attacks hit rows further back for less: 100% front, 85% middle, 70% back.','Hero pages now explain every basic attack in full, including its scaling (for example, Sara\'s Twin Slash hits twice for 50% ATK each).','Your hero\'s ability slots now list every choice with its full description, so you can read each move before you pick it.']},
@@ -1123,8 +1125,7 @@ function hideTip(){const t=$('#tip');if(t)t.hidden=true}
 document.addEventListener('pointerdown',e=>{const el=e.target.closest('[data-tip]');if(!el)return;clearTimeout(UI.lpT);UI.lp=0;if(e.pointerType==='mouse')return;UI.lpT=setTimeout(()=>{UI.lp=1;showTip(el)},450)});
 document.addEventListener('pointerup',()=>clearTimeout(UI.lpT));document.addEventListener('pointercancel',()=>clearTimeout(UI.lpT));
 document.addEventListener('contextmenu',e=>{if(e.target.closest('[data-tip]'))e.preventDefault()});
-document.addEventListener('pointerover',e=>{if(e.pointerType!=='mouse')return;const el=e.target.closest('[data-tip]');if(el)showTip(el)});
-document.addEventListener('pointerout',e=>{if(e.pointerType!=='mouse')return;const el=e.target.closest('[data-tip]');if(el&&!el.contains(e.relatedTarget))hideTip()});
+document.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const el=e.target.closest&&e.target.closest('[data-tip]');if(el){if(UI.tipOn!==el.dataset.tip||$('#tip')?.hidden){UI.tipOn=el.dataset.tip;showTip(el)}}else if(UI.tipOn!=null){UI.tipOn=null;hideTip()}});
 document.addEventListener('click',async e=>{if(UI.lp){UI.lp=0;if(e.target.closest('[data-tip]')){e.preventDefault();return}}const el=e.target.closest('[data-a]');if(!el){hideTip();return}const d=el.dataset,a=d.a;if(el.getAttribute('aria-disabled')==='true'){const tp=el.closest('[data-tip]');if(tp)showTip(tp);return}
   if(el.tagName==='SELECT'||el.type==='range')return;
   switch(a){
