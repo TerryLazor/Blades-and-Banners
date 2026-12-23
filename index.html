@@ -252,6 +252,7 @@ html.red .btn.ghost{background:#fffaf9}
 .mvb{min-height:46px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;padding:6px 10px;border-radius:10px;background:var(--pan2);border:1px solid var(--line);text-align:left;font:inherit;color:inherit}
 .mvb span{font-size:11px;color:var(--mut)}.mvb:disabled,.mvb[aria-disabled=true]{opacity:.45}
 .mvb{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.mvopt{margin-top:8px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--pan)}.mvopt.on{border-color:var(--gold)}
 .tip{background:var(--pan2);border:1px solid var(--gold);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.45}
 nav{grid-template-columns:repeat(4,minmax(0,1fr))!important}
 </style>
@@ -274,7 +275,7 @@ const R=(a,b)=>a+Math.random()*(b-a),RI=(a,b)=>Math.floor(R(a,b+1)),pick=a=>a[Ma
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const KEY='bnb_save_v6',OLDKEY='bnb_save_v5';
-const VER='0.18.3';
+const VER='0.18.4';
 
 // stats: core six take level points; sta/ene are bar sizes
 const CORE=['hp','atk','def','sat','sdf','spd'];
@@ -355,8 +356,8 @@ const MOVES={
  fanknives:mv('fanknives','Fan of Knives','H','foes',{sc:'atk',d:'55% ATK to every foe.',run:c=>c.each(c.foes(),t=>c.hit(t,.55))}),
  deathmark:mv('deathmark','Death Mark','U','foe',{sc:'atk',d:'200% ATK to one foe, +50% if it is below 40% HP.',run:c=>c.hit(c.t,c.t.hp<c.t.max*.4?3:2)}),
 
- aimed:mv('aimed','Aimed Shot','M','foe',{sc:'adapt',d:'130% to one foe.',run:c=>c.hit(c.t,1.3)}),
- pinning:mv('pinning','Pinning Shot','M','foe',{sc:'adapt',d:'90%; the foe\'s SPD −25% for 2 turns.',run:c=>{if(c.hit(c.t,.9))c.debuff(c.t,'spd',-.25,2)}}),
+ aimed:mv('aimed','Aimed Shot','M','foe',{sc:'adapt',d:'130% adaptive to one foe.',run:c=>c.hit(c.t,1.3)}),
+ pinning:mv('pinning','Pinning Shot','M','foe',{sc:'adapt',d:'90% adaptive; the foe\'s SPD −25% for 2 turns.',run:c=>{if(c.hit(c.t,.9))c.debuff(c.t,'spd',-.25,2)}}),
  windstep:mv('windstep','Wind Step','L','self',{d:'+25% SPD and +15% DEF and SP.DEF for 2 turns.',run:c=>{c.buff(c.u,'spd',.25,2);c.buff(c.u,'def',.15,2);c.buff(c.u,'sdf',.15,2)}}),
  hunterfocus:mv('hunterfocus','Hunter\'s Focus','L','self',{d:'+25% crit chance and +30% crit damage for 3 turns.',run:c=>{c.buff(c.u,'crit',25,3);c.buff(c.u,'cd',30,3)}}),
  stormvolley:mv('stormvolley','Storm Volley','U','foes',{sc:'grit',d:'100% grit to every foe, then a basic attack.',run:c=>{c.each(c.foes(),t=>c.hit(t,1));c.freeBasic()}}),
@@ -425,9 +426,11 @@ const MOVES={
 
 // basic attacks
 const BASICS={
- cls:{n:'Strike',sc:'auto',m:1},paladin:{n:'Hammer Blow',sc:'def',m:.6},
- voltaria:{n:'Debris Volley',sc:'sat',m:1},trutheenah:{n:'Fang Slash',sc:'atk',m:1,cleave:.4},zenera:{n:'Starlight Bolt',sc:'sat',m:1},
- anthony:{n:'Drumbeat',sc:'sat',m:1},theron:{n:'Hammerfall',sc:'def',m:.6},sidd:{n:'Desert Arrow',sc:'adapt',m:1},sara:{n:'Twin Slash',sc:'atk',m:.5,hits:2}};
+ cls:{n:'Strike',sc:'auto',m:1,d:'100% adaptive: uses your higher attack stat (ATK against DEF, or SP.ATK against SP.DEF; half of each when they are within 10%).'},paladin:{n:'Hammer Blow',sc:'def',m:.6,d:'60% DEF: your DEF against the target\'s DEF (physical).'},
+ voltaria:{n:'Debris Volley',sc:'sat',m:1,d:'100% SP.ATK against SP.DEF. Adds 1 Static.'},trutheenah:{n:'Fang Slash',sc:'atk',m:1,cleave:.4,d:'100% ATK against DEF with a 15% chance to Poison. The whip also hits one other foe in the same row for 40% ATK (5% Poison chance).'},zenera:{n:'Starlight Bolt',sc:'sat',m:1,d:'100% SP.ATK against SP.DEF.'},
+ anthony:{n:'Drumbeat',sc:'sat',m:1,d:'100% SP.ATK against SP.DEF.'},theron:{n:'Hammerfall',sc:'def',m:.6,d:'60% DEF: his DEF against the target\'s DEF (physical).'},sidd:{n:'Desert Arrow',sc:'adapt',m:1,d:'100% adaptive: half ATK against DEF and half SP.ATK against SP.DEF while the two stay within 10%, otherwise his higher one. His crits add 1 Bleed stack.'},sara:{n:'Twin Slash',sc:'atk',m:.5,hits:2,d:'Hits twice, 50% ATK against DEF each time. Each hit can crit separately.'}};
+const ROWPEN={warrior:{F:1,M:.85,B:.6},paladin:{F:1,M:.85,B:.6},berserker:{F:1,M:1,B:.6},rogue:{F:1,M:1,B:.75}};
+const AOEROW={F:1,M:.85,B:.7};
 
 const CLASS_KIT={
  warrior:['heavyswing','sundering','shieldwall','secondwind','warlord'],
@@ -683,6 +686,7 @@ function hit(a,t,m,o={}){
   if(t.dodge&&!o.sure&&!o.dot){const ok=Math.random()*100<t.dodge;t.dodge=0;if(ok){log(`${nm(t)} dodges`);return 0}}
   const sc=scType(a,o.sc||'atk');let{d,phys}=rawDmg(a,t,m,sc,{ignSdf:o.ignSdf,noDef:o.noDef});
   d*=R(.92,1.08);
+  if(a.side===0&&ROWPEN[a.cls])d*=ROWPEN[a.cls][a.row]||1;if(o.aoe)d*=AOEROW[t.row]||1;
   if(o.ability&&a.ess.has('mastery'))d*=1.12;if(o.basic&&a.ess.has('edge'))d*=1.15;
   if(a.ess.has('execute')&&t.hp<t.max*.4)d*=1.3;if(a.first&&a.ess.has('opening'))d*=1.6;a.first=0;
   if(a.pas==='static'&&isSt(t,'para'))d*=1.1;if(a.pas==='huntersmark'&&a.bl)d*=1+.1*a.bl;if(a.bleeder&&a.bl&&a.pas!=='huntersmark')d*=1+.1*a.bl;
@@ -719,7 +723,7 @@ function takeDmg(t,d,quiet){let x=d;if(t.shield>0){const a=Math.min(t.shield,x);
   if(t.pas==='unyielding'&&!t.uny&&t.hp-x<t.max*.2&&t.hp>t.max*.2){t.uny=1;t.shield+=Math.round(t.max*.15);log(`${nm(t)} is <b>Unyielding</b>`);const a=Math.min(t.shield,x);t.shield-=a;x-=a}
   t.hp=Math.max(0,t.hp-x);if(t.hp<=0){log(`${nm(t)} falls`);t.st=null;t.bl=0}return d}
 function healRaw(u,amt,quiet){if(u.hp<=0)return 0;if(u.fes>0)amt*=.5;if(u.ess.has('vigor'))amt*=1.25;amt=Math.round(Math.min(amt,u.max-u.hp));if(amt<=0)return 0;u.hp+=amt;if(!quiet){log(`${nm(u)} recovers ${amt}`);B.fl.push({uid:u.uid,t:'+'+amt,c:'#7ee08a'})}return amt}
-function heal(src,u,amt){if(u.hp<=0)return 0;amt*=1+(src.s.heal||0)/100;if(src.pas==='harmony'&&u.hp<u.max*.3)amt*=1.25;
+function heal(src,u,amt){if(u.hp<=0)return 0;amt*=1+(src.s.heal||0)/100;if(src.side===0&&ROWPEN[src.cls])amt*=ROWPEN[src.cls][src.row]||1;if(src.pas==='harmony'&&u.hp<u.max*.3)amt*=1.25;
   if(src.side===0&&Math.random()*100<S_(src,'crit'))amt*=1+S_(src,'cd')/200;const got=healRaw(u,amt);if(src.ess.has('wardlight')&&got>0)u.shield+=Math.round(got*.15);return got}
 function addFx(u,k,v,n){u.fx.push({k,v,n})}
 function setStatus(t,k,ch,o={}){if(!t||t.hp<=0)return false;if(t.block>0)return false;  if(Math.random()>ch)return false;if(t.imm===k){log(`${nm(t)} is immune to ${STS[k].n.toLowerCase().replace('ed','')}`);return false}
@@ -732,11 +736,11 @@ function silence(t){if(t.silImm>0||t.hp<=0)return;t.sil=1;log(`${nm(t)} is Silen
 
 // ---- move context ----
 function ctx(u,mvd,t){const c={u,t,m:mvd,
-  hit:(x,m,o={})=>hit(u,x,m,{sc:mvd.sc,ability:1,single:mvd.tgt==='foe'||mvd.tgt==='auto',sure:mvd.sure,canCrit:mvd.crit||o.crit,ignSdf:o.ignSdf,noDef:u.pas==='ambush'&&!u.ambushed}),
+  hit:(x,m,o={})=>hit(u,x,m,{sc:mvd.sc,ability:1,aoe:mvd.tgt==='foes'||mvd.tgt==='frontrow',single:mvd.tgt==='foe'||mvd.tgt==='auto',sure:mvd.sure,canCrit:mvd.crit||o.crit,ignSdf:o.ignSdf,noDef:u.pas==='ambush'&&!u.ambushed}),
   foes:()=>live(foesOf(u)),allies:()=>live(alliesOf(u)),frontRow:()=>frontRow(u),lowest:()=>{const r=reachable(u);return r.sort((a,b)=>a.hp/a.max-b.hp/b.max)[0]},
   each:(list,fn)=>{for(const x of [...list])if(x.hp>0)fn(x)},
   buff:(x,k,v,n)=>addFx(x,k,v,n),debuff:(x,k,v,n)=>{if(x.block>0)return;addFx(x,k,v,n)},
-  heal:(x,a)=>heal(u,x,a),healPow:m=>S_(u,'sat')*m*4+S_(u,'sdf')*m*2,shield:(x,a)=>{let s=a;if(u.pas==='harmony'&&x.hp<x.max*.3)s*=1.25;x.shield+=Math.round(s);log(`${nm(x)} gains a ${Math.round(s)} shield`)},
+  heal:(x,a)=>heal(u,x,a),healPow:m=>S_(u,'sat')*m*4+S_(u,'sdf')*m*2,shield:(x,a)=>{let s=a*(u.side===0&&ROWPEN[u.cls]?ROWPEN[u.cls][u.row]||1:1);if(u.pas==='harmony'&&x.hp<x.max*.3)s*=1.25;x.shield+=Math.round(s);log(`${nm(x)} gains a ${Math.round(s)} shield`)},
   taunt:(x,n)=>{B.tnt[x.side]={u:x,t:n};log(`${nm(x)} taunts the enemy`)},cleanse:(x,all)=>cleanse(x,all),selfDmg:(x,a)=>takeDmg(x,Math.round(a)),
   status:(x,k,ch)=>setStatus(x,k,ch),isSt:(x,k)=>isSt(x,k),has:p=>u.pas===p,static:x=>addStatic(x),bleed:x=>bleed(u,x),fester:x=>{if(x.hp>0&&!(x.block>0))x.fes=2},
   silence:x=>silence(x),stat:(x,k)=>S_(x,k),log:t=>log(t),nm:x=>nm(x),
@@ -777,7 +781,7 @@ function enemyAct(u){const tn=tauntOf(0),reach=reachable(u),H=live(B.H);if(!H.le
   if(m.aoeDeb){for(const h of H)if(!(h.block>0))for(const[k2,v]of m.aoeDeb)addFx(h,k2,v,2);return}
   if(m.heal){const w=ally.sort((a,b)=>a.hp/a.max-b.hp/b.max)[0];healRaw(w,S_(u,'sat')*2.5);if(stOK&&w.st&&Math.random()<.5)cleanse(w);return}
   let ts;if(m.aoe)ts=H;else if(m.front)ts=frontRow(u);else{let pool=tn?[tn]:m.back&&H.some(x=>x.row!=='F')?H.filter(x=>x.row!=='F'):reach;if(m.low)pool=[...pool].sort((a,b)=>a.hp-b.hp).slice(0,1);ts=[pickT([...pool])].filter(Boolean)}
-  for(const t of ts){let ok=true;if(m.m){ok=hit(u,t,m.m*(m.aoe?1:1),{sc,single:!m.aoe&&!m.front,canCrit:0})>0;if(ok&&m.ls)healRaw(u,u.max*.04)}
+  for(const t of ts){let ok=true;if(m.m){ok=hit(u,t,m.m,{sc,single:!m.aoe&&!m.front,aoe:m.aoe||m.front,canCrit:0})>0;if(ok&&m.ls)healRaw(u,u.max*.04)}
     if(!ok)continue;if(m.deb)addFx(t,m.deb[0],m.deb[1],2);if(stOK){if(m.st)setStatus(t,m.st,m.ch);if(m.bleed&&!(t.block>0))bleed(u,t);if(m.fester)t.fes=2;if(m.silence)silence(t)}}}
 
 // ---- hero auto AI (deliberately simple) ----
@@ -955,16 +959,19 @@ function heroSheet(h){const s=stats(h),x=CLASSES[h.cls],pk=pasOf(h),pa=UI.pa&&UI
   <div class="stats" style="margin-top:6px">${['sta','ene'].map(k=>`<div><b>${s[k]}</b><span>${STN[k]}</span></div>`).join('')}${['crit','cd','ls'].map(k=>`<div><b>${s[k]}%</b><span>${STN[k]}</span></div>`).join('')}</div>
   ${ptsFree(h)>0?`<div class="note sm"><b>${free}</b> point${free===1?'':'s'} left to spend${pn?` · <b>${pn}</b> waiting for Confirm`:''}<div class="row" style="margin-top:8px"><button class="btn sm" data-a="ptok" data-id="${h.id}" ${pn?'':'disabled'}>Confirm</button><button class="btn sm ghost" data-a="ptr" data-id="${h.id}" ${pn?'':'disabled'}>Undo all</button><button class="btn sm ghost" data-a="ptauto" data-id="${h.id}" ${free>0?'':'disabled'}>Auto-assign</button></div><span class="mut">Nothing is saved until you press Confirm. Confirmed points can only be reset with Rebuild.</span></div>`:`<p class="sm mut">All points spent. Rebuild to reset them.</p>`}
   <div class="row"><button class="btn sm ghost" data-a="reroll" data-id="${h.id}">Rebuild (${h.rr?'Mirror Mirror':'free'})</button>${!h.main&&!h.dead?`<button class="btn sm ${inP?'ghost':''}" data-a="ptog" data-id="${h.id}">${inP?'Move to bench':'Add to party'}</button>`:''}
-  ${inP?`<label class="sm">Row <select data-a="row" data-id="${h.id}">${['F','M','B'].map(r=>`<option value="${r}" ${rowOf(h)===r?'selected':''}>${{F:'Front',M:'Middle',B:'Back'}[r]}</option>`).join('')}</select></label>`:''}
+  ${inP?`<label class="sm">Row <select data-a="row" data-id="${h.id}">${['F','M','B'].map(r=>`<option value="${r}" ${rowOf(h)===r?'selected':''}>${{F:'Front',M:'Middle',B:'Back'}[r]}${ROWPEN[h.cls]&&ROWPEN[h.cls][r]<1?` (${Math.round(ROWPEN[h.cls][r]*100)}% damage)`:''}</option>`).join('')}</select></label>`:''}
   ${!inP&&!h.dead?`<label class="sm">Trains <select data-a="tf" data-id="${h.id}">${CORE.map(k=>`<option value="${k}" ${(h.tf||bestTrait(h))===k?'selected':''}>${STN[k]}</option>`).join('')}</select></label>`:''}</div>
   <h4>Abilities</h4>${moveList(h,kit)}
   <h4>Gear</h4><div class="grid">${SLOTS.map(sl=>{const it=item(h.gear[sl]);return `<button class="hc" data-a="slot" data-id="${h.id}" data-sl="${sl}"><span class="hs">${SLN[sl]}${sl==='weapon'?' · '+WEAPON[weaponOf(h)]:''}</span>${it?`<span style="color:${RAR[it.rar].c};font-weight:700">${esc(it.name)}</span><span class="hs">Lv ${it.lvl}</span>`:'<span class="hs">Empty</span>'}</button>`}).join('')}</div>
   <div class="row"><button class="btn ghost" data-a="autoeq" data-id="${h.id}">Equip best</button><button class="btn ghost" data-a="close">Close</button></div>`}
+function moveCard(m,extra,isMain,cls){const desc=isMain&&m.dm&&!CLASS_KIT[cls].includes(m.id)?m.dm:m.d;return `<b>${m.n}</b>${isMain&&m.sc&&m.sc!=='def'?'':''} <span class="mut">${m.tier==='U'?'Ultimate · 35 · 5-turn cooldown':({L:'Light · 15',M:'Medium · 25',H:'Heavy · 35'})[m.tier]}</span>${extra||''}<br>${esc(desc)}${isMain&&m.sc&&m.sc!=='def'?'<br><span class="mut">For your hero, damage uses your higher attack stat.</span>':''}`}
+function mvOptions(h,i){const opts=[[CLASS_KIT[h.cls][i],'Class move']];for(const o of S.heroes)if(o.key){const k=HEROES[o.key].kit[i];const cnt=borrowCount(h,o.key,i);if((!o.dead||(h.mv||[])[i]===k)&&cnt<2)opts.push([k,`From ${HEROES[o.key].n}${o.dead?' (fallen)':''}`])}return opts}
 function moveList(h,kit){const b=h.key?BASICS[h.key]:h.cls==='paladin'?BASICS.paladin:BASICS.cls;
-  return `<div class="note sm"><b>Basic: ${b.n}</b> · refills 20 Stamina and Energy, can crit</div>`+kit.map((id,i)=>{const m=MOVES[id],slot=i<4?`Ability ${i+1}`:'Ultimate';
-    let sel='';if(h.main){const opts=[[CLASS_KIT[h.cls][i],MOVES[CLASS_KIT[h.cls][i]].n+' (class)']];for(const o of S.heroes)if(o.key){const k=HEROES[o.key].kit[i];const cnt=borrowCount(h,o.key,i);if((!o.dead||(h.mv||[])[i]===k)&&cnt<2)opts.push([k,`${MOVES[k].n} (${HEROES[o.key].n}${o.dead?', fallen':''})`])}
-      if(opts.length>1)sel=`<select data-a="mvpick" data-id="${h.id}" data-i="${i}" aria-label="${slot} choice">${opts.map(([k,n])=>`<option value="${k}" ${k===id?'selected':''}>${esc(n)}</option>`).join('')}</select>`}
-    return `<div class="note sm"><b>${slot}: ${m.n}</b> <span class="mut">${m.tier==='U'?'Ultimate · 35 · 5-turn cooldown':({L:'Light · 15',M:'Medium · 25',H:'Heavy · 35'})[m.tier]}</span><br>${esc(h.main&&m.dm&&!CLASS_KIT[h.cls].includes(id)?m.dm:m.d)}${sel?'<br>'+sel:''}</div>`}).join('')}
+  return `<div class="note sm"><b>Basic: ${b.n}</b><br>${esc(b.d)}<br><span class="mut">Can crit. Refills 20 Stamina and 20 Energy. Can be used every turn.</span></div>`+kit.map((id,i)=>{const m=MOVES[id],slot=i<4?`Ability ${i+1}`:'Ultimate';
+    if(!h.main)return `<div class="note sm"><span class="mut">${slot}</span><br>${moveCard(m)}</div>`;
+    const opts=mvOptions(h,i),open=UI.mvOpen===h.id+':'+i;
+    return `<div class="note sm"><span class="mut">${slot}</span><br>${moveCard(m,'',true,h.cls)}${opts.length>1?`<div class="row" style="margin-top:6px"><button class="btn sm ghost" data-a="mvopen" data-id="${h.id}" data-i="${i}">${open?'Hide choices':`Change (${opts.length} choices)`}</button></div>`:''}
+      ${open?opts.map(([k,src])=>`<div class="mvopt ${k===id?'on':''}"><span class="mut">${src}</span><br>${moveCard(MOVES[k],'',true,h.cls)}<div class="row" style="margin-top:6px">${k===id?'<span class="sm" style="color:var(--gold);font-weight:700">Equipped</span>':`<button class="btn sm" data-a="mvset" data-id="${h.id}" data-i="${i}" data-v="${k}">Use this</button>`}</div></div>`).join(''):''}</div>`}).join('')}
 function statsWith(h,pa){const o=h.pts;h.pts={...o};for(const[k,v]of Object.entries(pa))h.pts[k]=(h.pts[k]||0)+v;const r=stats(h);h.pts=o;return r}
 function openHero(id,keep){const h=hero(id);if(h)modal(heroSheet(h),keep)}
 function openReroll(id){const h=hero(id),r=UI.rr||(UI.rr={id,asp:h.asp,tr:h.tr});if(r.id!==id){UI.rr={id,asp:h.asp,tr:h.tr};return openReroll(id)}
@@ -1070,6 +1077,7 @@ const GUIDE=[['Goal','Lead your banner through the regions. Clear any region on 
  ['Modes','Normal: fallen heroes are back after the battle, and you can quit battles. Hardcore: fallen heroes are lost forever (except your own hero) and battles can\'t be quit.']];
 // ===== events, patches, start =====
 const PATCHES=[
+ {v:'0.18.4',d:'23 Dec 2026',n:['Row placement matters again for your heroes. Warriors and Paladins deal 85% from the middle row and 60% from the back; Berserkers deal 60% from the back; Rogues 75% from the back. Rangers, Mages and Bards have no penalty. The penalty also applies to their heals and shields.','Area attacks hit rows further back for less: 100% front, 85% middle, 70% back.','Hero pages now explain every basic attack in full, including its scaling (for example, Sara\'s Twin Slash hits twice for 50% ATK each).','Your hero\'s ability slots now list every choice with its full description, so you can read each move before you pick it.']},
  {v:'0.18.3',d:'23 Dec 2026',n:['In battle, hold a move on your phone (or hover over it on a computer) to see exactly what it does: damage and what it scales with, targets, cost, cooldown and extra effects.','Tapping a move you can\'t use right now shows why instead of doing nothing.']},
  {v:'0.18.2',d:'23 Dec 2026',n:['Stat points: every stat now shows how many points are in it and how many you are adding, plus a preview of the new value.','Every stat has its own − and + buttons. Nothing is saved until you press Confirm, and Undo all clears what you added.','Auto-assign now only suggests points: you see where they go and still need to press Confirm (or Undo).']},
  {v:'0.18.1',d:'23 Dec 2026',n:['Injuries are gone. A hero who falls is back on their feet after the battle, so you can never get stuck with nobody able to fight.','Your own hero is never out of action, in either mode. In Hardcore only your other heroes can be lost for good.','Anyone who was injured has recovered.']},
@@ -1112,6 +1120,12 @@ document.addEventListener('click',async e=>{if(UI.lp){UI.lp=0;if(e.target.closes
       const h=newHero({main:1,name:n,g:c.g,cls:c.cls});autoSpend(h);S.heroes.push(h);S.me=h.id;S.party=[h.id];const w=makeItem(1,0,'weapon',weaponOf(h));S.items.push(w);equip(h,w);
       for(let i=0;i<3;i++)S.disp.push(mkDisp());UI.tab='bat';save();render();setTimeout(openGuide,200);break}
     case'hero':openHero(d.id);break;
+    case'mvopen':{const k=d.id+':'+d.i;UI.mvOpen=UI.mvOpen===k?null:k;openHero(d.id,1);break}
+    case'mvset':{const h=hero(d.id),i=+d.i,v=d.v;h.mv=h.mv||[];if(v===CLASS_KIT[h.cls][i]){h.mv[i]=null}else{const src=S.heroes.find(x=>x.key&&HEROES[x.key].kit[i]===v);
+      if(src&&borrowCount(h,src.key,i)>=2){toast('At most 2 abilities from the same hero');break}}
+      const cur=h.mv[i],curSrc=cur&&S.heroes.find(x=>x.key&&HEROES[x.key].kit[i]===cur);
+      if(curSrc&&curSrc.dead){const ok=await ask(`<h3>Swap out ${MOVES[cur].n}?</h3><p>${HEROES[curSrc.key].n} has fallen. You won't be able to equip this ability again.</p><div class="row"><button class="btn red" data-a="ans" data-v="1">Swap it out</button><button class="btn ghost" data-a="ans" data-v="">Keep it</button></div>`);if(!ok){openHero(h.id,1);break}}
+      h.mv[i]=v===CLASS_KIT[h.cls][i]?null:v;UI.mvOpen=null;save();openHero(h.id,1);break}
     case'pt':{const h=hero(d.id),pa=UI.pa&&UI.pa.id===h.id?UI.pa.a:(UI.pa={id:h.id,a:{}}).a;if(ptsFree(h)-Object.values(pa).reduce((x,y)=>x+y,0)>0)pa[d.k]=(pa[d.k]||0)+1;openHero(d.id,1);break}
     case'ptm':{const pa=UI.pa&&UI.pa.a;if(pa&&pa[d.k]>0)pa[d.k]--;openHero(d.id,1);break}
     case'ptr':UI.pa=null;openHero(d.id,1);break;
