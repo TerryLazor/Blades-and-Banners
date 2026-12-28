@@ -276,7 +276,7 @@ const R=(a,b)=>a+Math.random()*(b-a),RI=(a,b)=>Math.floor(R(a,b+1)),pick=a=>a[Ma
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const KEY='bnb_save_v6',OLDKEY='bnb_save_v5';
-const VER='0.18.9';
+const VER='0.19.0';
 
 // stats: core six take level points; sta/ene are bar sizes
 const CORE=['hp','atk','def','sat','sdf','spd'];
@@ -321,9 +321,15 @@ const PASSIVES={
  crystal:{n:'Crystal Thorns',d:'Immune to Freeze. Whenever a Frozen foe deals damage, it takes 5% of its own max HP.'},
  papabear:{n:'Papa Bear',d:'When an ally below 40% HP takes damage, Anthony takes 30% of it for them.'},
  bedrock:{n:'Bedrock',d:'Can\'t be moved. No single hit deals more than 25% of his max HP.'},
- huntersmark:{n:'Hunter\'s Mark',d:'His critical hits add 1 Bleed stack. +10% damage per Bleed stack on himself.'},
+ huntersmark:{n:'Hunter\'s Mark',d:'His critical hits add 1 Bleed stack.'},
  comeatme:{n:'Come At Me',d:'Every 2 rounds, she parries the first single-target hit of at least 5% of her max HP and counters for 35% ATK.'},
- stolenlight:{n:'Stolen Light',d:'Immune to Burn. +10% ATK and SP.ATK per Burned foe, up to +30%.'}};
+ stolenlight:{n:'Stolen Light',d:'Immune to Burn. +10% ATK and SP.ATK per Burned foe, up to +30%.'},
+ lethal:{n:'Lethal Rounds',d:'Each shot gives +5% armour penetration, up to 30%. The 7th shot always crits with +70% crit damage, then her basic becomes a free Reload that resets the count. A missed 7th shot carries to her next damaging move; shots past 7 carry over.'},
+ requiem:{n:'Requiem',d:'Immune to Sleep. +25% damage to sleeping foes.'},
+ resolve:{n:'Resolve',d:'Each time he is hit, +1 Resolve (max 5): +4% damage reduction and +4% ATK per stack. Crits ignore the damage reduction.'},
+ nullbrand:{n:'Nullbrand',d:'Takes 15% less special damage. Anyone who hits him with a special attack gets −15% SP.ATK for 2 turns.'},
+ omen:{n:'Omen',d:'Immune to Freeze. Her single-target hits move her raven, Alchemy, onto that foe; her allies deal +10% damage to it.'},
+ headbutt:{n:'Headbutt',d:'When a melee attacker hits him with a physical move, he headbutts back for 15% ATK with a 10% chance to Sleep. Once per move.'}};
 
 // ---- moves ----
 // tier: B basic, L light 15, M medium 25, H heavy 35, U ultimate (35 + cooldown)
@@ -422,14 +428,70 @@ const MOVES={
  bringiton:mv('bringiton','Bring It On','M','self',{d:'Taunts all foes for 2 turns; counters every single-target hit for 40% ATK; +20% life steal for 2 turns.',run:c=>{c.taunt(c.u,2);c.u.ctr=Math.max(c.u.ctr||0,.4);c.u.ctrT=2;c.buff(c.u,'ls',20,2)}}),
  stubborn:mv('stubborn','Stubborn Streak','M','self',{d:'Cleanses herself; +30% DEF and SP.DEF for 2 turns.',run:c=>{c.cleanse(c.u);c.buff(c.u,'def',.3,2);c.buff(c.u,'sdf',.3,2)}}),
  softspot:mv('softspot','Soft Spot','L','ally',{d:'For 3 turns, counters anyone who damages the chosen ally (35% ATK); +15% ATK while protecting them.',run:c=>{c.u.soft={id:c.t.uid,t:3};c.buff(c.u,'atk',.15,3)}}),
- fury:mv('fury','Fury Unleashed','U','self',{d:'For 3 turns: +35% ATK and +25% life steal, counters every single-target hit (50% ATK), one parry every round.',run:c=>{c.buff(c.u,'atk',.35,3);c.buff(c.u,'ls',25,3);c.u.ctr=Math.max(c.u.ctr||0,.5);c.u.ctrT=3;c.u.furyT=3}})
+ fury:mv('fury','Fury Unleashed','U','self',{d:'For 3 turns: +35% ATK and +25% life steal, counters every single-target hit (50% ATK), one parry every round.',run:c=>{c.buff(c.u,'atk',.35,3);c.buff(c.u,'ls',25,3);c.u.ctr=Math.max(c.u.ctr||0,.5);c.u.ctrT=3;c.u.furyT=3}}),
+
+ // ===== Azariah =====
+ sunflare:mv('sunflare','Sunflare Strike','M','foe',{sc:'adapt',d:'105% adaptive; on a Burned target, 2 more flickers of 35%.',run:c=>{const b=c.isSt(c.t,'burn');if(c.hit(c.t,1.05)&&b)for(let i=0;i<2;i++)if(c.t.hp>0)c.hit(c.t,.35)}}),
+ lanternflash:mv('lanternflash','Lantern Flash','L','foe',{any:1,sure:1,d:'Burns one foe (always lands); she gets priority next round.',run:c=>{c.status(c.t,'burn',1);c.u.prio=1}}),
+ duskstep:mv('duskstep','Dusk Step','L','self',{d:'+30% SPD and her attacks ignore taunts for 2 turns.',run:c=>{c.buff(c.u,'spd',.3,2);c.u.duskT=2}}),
+ embertrail:mv('embertrail','Ember Trail','H','foes',{sc:'adapt',d:'40% adaptive to every foe, 20% chance to Burn each.',run:c=>c.each(c.foes(),t=>{if(c.hit(t,.4))c.status(t,'burn',.2)})}),
+ finalsunset:mv('finalsunset','Final Sunset','U','foe',{sc:'weak',d:'240% adaptive against the weaker defence; consumes a Burn for +60%.',run:c=>{const b=c.isSt(c.t,'burn');if(c.hit(c.t,b?3.84:2.4)&&b&&c.t.st&&c.t.st.k==='burn')c.t.st=null}}),
+
+ // ===== Violet =====
+ handcannon:mv('handcannon','Hand Cannon','M','foe',{sc:'atk',any:1,shot:1,d:'130% ATK to one foe in any row. A shot.',run:c=>vFire(c.u,c.t,1.3,{ability:1,single:1})}),
+ quietdown:mv('quietdown','Quiet Down','H','foe',{sc:'atk',shot:1,d:'30% ATK to every foe in the chosen foe\'s row; 50% chance each to Silence for 1 turn. Counts as one shot.',run:c=>vRow(c.u,c.t)}),
+ smoke:mv('smoke','Smoke and Mirrors','L','self',{d:'For 2 turns, single-target attacks on her have a 40% chance to miss; +20% SPD.',run:c=>{c.u.smoke=2;c.buff(c.u,'spd',.2,2)}}),
+ bounty:mv('bounty','Bounty','M','foe',{any:1,prio:1,d:'Priority. Blocks everything aimed at her until her next turn and marks one foe for 3 turns: her shots at it count twice, her allies deal +10% damage to it.',run:c=>{blockTurn(c.u);c.t.bounty={by:c.u.uid,side:c.u.side,t:3};c.log(`${c.nm(c.t)} has a bounty on its head`)}}),
+ lockdown:mv('lockdown','Lockdown','U','self',{prio:1,d:'Priority. Blocks everything aimed at her until her next turn; for 4 turns every shot counts double.',run:c=>{blockTurn(c.u);c.u.lockT=4;c.log(`${c.nm(c.u)} locks down`)}}),
+
+ // ===== Zuree =====
+ lull:mv('lull','Lull','L','foe',{sc:'sat',d:'60% SP.ATK; 30% chance to Sleep.',run:c=>{if(c.hit(c.t,.6))c.status(c.t,'sleep',.3)}}),
+ mourningmist:mv('mourningmist','Mourning Mist','M','foe',{sc:'sat',d:'35% SP.ATK to every foe in the chosen foe\'s row; 20% chance to Sleep each.',run:c=>{const r=c.t.row;c.each(c.foes().filter(x=>x.row===r),t=>{if(c.hit(t,.35,{aoe:1,single:0}))c.status(t,'sleep',.2)})}}),
+ nightmare:mv('nightmare','Nightmare','H','foe',{sc:'sat',d:'100% SP.ATK; against a sleeping foe +50% damage and she heals for 20% of the damage.',run:c=>{const sl=c.isSt(c.t,'sleep'),d=c.hit(c.t,sl?1.5:1);if(sl&&d>0)healRaw(c.u,d*.2)}}),
+ slumber:mv('slumber','Slumber','H','ally',{af:(u,x)=>x!==u&&!isSt(x,'sleep'),d:'One ally (not herself, not one already asleep) is healed to full HP and cleansed of all statuses including Bleed (not Fester), then sleeps for exactly 2 turns.',run:c=>{const x=c.t;x.st=null;x.bl=0;x.blT=0;x.fx=x.fx.filter(f=>f.v>=0||f.k==='dr');healRaw(x,x.max-x.hp);x.st={k:'sleep',n:1,t:0,fixed:2};c.log(`${c.nm(x)} falls into a healing slumber`)}}),
+ lullaby:mv('lullaby','Lullaby','U','foes',{sc:'sat',d:'80% SP.ATK to every foe; 15% chance to Sleep each.',run:c=>c.each(c.foes(),t=>{if(c.hit(t,.8))c.status(t,'sleep',.15)})}),
+
+ // ===== Jonathan =====
+ ironoath:mv('ironoath','Iron Oath','L','self',{d:'Shield worth 12% of his max HP and +20% DEF and SP.DEF for 2 turns. Recast while the shield is active adds 9%.',run:c=>{const u=c.u,act=u.shield>0&&u.oathOn;u.shield+=Math.round(u.max*(act?.09:.12));u.oathOn=1;c.buff(u,'def',.2,2);c.buff(u,'sdf',.2,2);c.log(`${c.nm(u)} swears an Iron Oath`)}}),
+ royalchallenge:mv('royalchallenge','Royal Challenge','L','foe',{d:'One foe gets −15% ATK and −15% SP.ATK for 2 turns; he gains 1 Resolve.',run:c=>{c.debuff(c.t,'atk',-.15,2);c.debuff(c.t,'sat',-.15,2);c.u.res=Math.min(5,(c.u.res||0)+1)}}),
+ sweeping:mv('sweeping','Sweeping Judgment','M','frontrow',{sc:'atk',d:'70% ATK to every foe in the front row; heals 10% of the damage dealt.',run:c=>{let tot=0;c.each(c.frontRow(),t=>{tot+=c.hit(t,.7)||0});if(tot)healRaw(c.u,tot*.1)}}),
+ kneel:mv('kneel','Kneel','H','foe',{sc:'atk',d:'110% ATK; +30% if the foe is below 50% HP.',run:c=>c.hit(c.t,c.t.hp<c.t.max*.5?1.43:1.1)}),
+ crownless:mv('crownless','Crownless Verdict','U','foe',{sc:'atk',d:'100% ATK plus 25% of the foe\'s missing HP as true damage (capped at 150% ATK against bosses). On a kill the cooldown drops to 2 and he gains max Resolve.',run:c=>{const u=c.u,t=c.t;c.hit(t,1);if(t.hp>0){let x=.25*(t.max-t.hp);if(t.boss)x=Math.min(x,2.2*1.5*S_(u,'atk'));x=Math.round(x);if(x>0){takeDmg(t,x);c.log(`${c.nm(t)} takes ${x} true damage`)}}if(t.hp<=0){u.cd.ult=2;u.res=5}}}),
+
+ // ===== Paul =====
+ spellward:mv('spellward','Spellward','L','ally',{d:'One ally or himself: a shield worth 10% of his max HP that only absorbs special damage (+7.5% on recast while active), and their SP.DEF raised by 30% of his SP.DEF for 2 turns.',run:c=>{const x=c.t,u=c.u;x.sshield=(x.sshield>0?x.sshield+u.max*.075:u.max*.1);x.sshield=Math.round(x.sshield);addFx(x,'sdf',.3*S_(u,'sdf')/Math.max(1,x.s.sdf),2);c.log(`${c.nm(x)} is spellwarded`)}}),
+ unbind:mv('unbind','Unbind','L','ally',{af:(u,x)=>!(u.unb&&u.unb.id===x.uid&&(u.tc||0)<u.unb.until),d:'Removes one hero\'s main status and Bleed (not Fester). He can\'t Unbind the same hero again for his next 2 turns.',run:c=>{c.cleanse(c.t);c.u.unb={id:c.t.uid,until:(c.u.tc||0)+3}}}),
+ dispel:mv('dispel','Dispel','M','foe',{sc:'sdf',d:'55% SP.DEF to one foe and removes all their buffs; +30% if a buff was removed.',run:c=>{const had=c.t.fx.some(f=>f.v>0);c.t.fx=c.t.fx.filter(f=>!(f.v>0));if(had)c.log(`${c.nm(c.t)}'s buffs are dispelled`);c.hit(c.t,had?.715:.55)}}),
+ hushblade:mv('hushblade','Hush Blade','H','foe',{sc:'sdf',d:'75% SP.DEF; Silences the foe if it used a special move on its last turn.',run:c=>{if(c.hit(c.t,.75)&&c.t.lastSp)c.silence(c.t)}}),
+ nullzone:mv('nullzone','Null Zone','U','allies',{d:'Cleanses every ally and himself, Fester included. For 2 turns, single-target special attacks on his allies are redirected to him, and special attacks hitting him lose 10 points of penetration (can go negative).',run:c=>{c.each(c.allies(),a=>c.cleanse(a,true));B.nz[c.u.side]={u:c.u,t:2};c.u.nzT=2;c.log(`${c.nm(c.u)} opens a Null Zone`)}}),
+
+ // ===== Mortikah =====
+ chillingverse:mv('chillingverse','Chilling Verse','L','foe',{sc:'sat',d:'60% SP.ATK; 30% chance to Freeze.',run:c=>{if(c.hit(c.t,.6))c.status(c.t,'freeze',.3)}}),
+ spotlight:mv('spotlight','Spotlight','L','ally',{d:'One ally gets +20% ATK and SP.ATK for 2 turns, and +10% crit chance against the raven\'s target.',run:c=>{c.buff(c.t,'atk',.2,2);c.buff(c.t,'sat',.2,2);c.t.spot=2}}),
+ encore:mv('encore','Encore','M','allies',{d:'Heals every ally for 100% of her SP.ATK + 50% of her SP.DEF; allies below 50% HP are healed 50% more.',run:c=>c.each(c.allies(),a=>{let x=S_(c.u,'sat')+.5*S_(c.u,'sdf');if(a.hp<a.max*.5)x*=1.5;c.heal(a,x)})}),
+ murder:mv('murder','Murder of Crows','H','foes',{sc:'sat',d:'30% SP.ATK to every foe; the raven\'s target takes 3 extra hits of 20%.',run:c=>{c.each(c.foes(),t=>c.hit(t,.3));const r=c.foes().find(t=>B.raven&&B.raven[c.u.side]===t.uid);if(r)for(let i=0;i<3;i++)if(r.hp>0)c.hit(r,.2,{aoe:0})}}),
+ wintersaria:mv('wintersaria','Winter\'s Aria','U','foes',{d:'Every foe gets −25% ATK and SPD for 3 turns, and a 20% chance to Freeze.',run:c=>c.each(c.foes(),t=>{c.debuff(t,'atk',-.25,3);c.debuff(t,'spd',-.25,3);c.status(t,'freeze',.2)})}),
+
+ // ===== Bjorn =====
+ hookingaxe:mv('hookingaxe','Hooking Axe','L','foe',{sc:'atk',d:'60% ATK; adds 1 Bleed stack.',run:c=>{if(c.hit(c.t,.6))c.bleed(c.t)}}),
+ thunderstomp:mv('thunderstomp','Thunder Stomp','M','frontrow',{sc:'atk',d:'50% ATK to every foe in the front row; 25% chance to Paralyse each.',run:c=>c.each(c.frontRow(),t=>{if(c.hit(t,.5))c.status(t,'para',.25)})}),
+ bloodrage:mv('bloodrage','Blood Rage','H','self',{d:'+25% ATK for 2 turns.',run:c=>c.buff(c.u,'atk',.25,2)}),
+ raidercleave:mv('raidercleave','Raider\'s Cleave','H','foe',{sc:'atk',d:'120% ATK; +10% per Bleed stack on the foe, and refreshes its Bleed.',run:c=>{const b=c.t.bl||0;if(c.hit(c.t,1.2*(1+.1*b))&&c.t.bl>0)c.t.blT=3}}),
+ deathcanwait:mv('deathcanwait','Death Can Wait','U','self',{cd:6,d:'For 3 turns he can\'t drop below 1 HP and has 25% life steal. 6-turn cooldown.',run:c=>{c.u.undying=3;c.buff(c.u,'ls',25,3);c.log(`${c.nm(c.u)} refuses to die`)}})
 };
 
 // basic attacks
 const BASICS={
  cls:{n:'Strike',sc:'auto',m:1,d:'100% adaptive: uses your higher attack stat (ATK against DEF, or SP.ATK against SP.DEF; half of each when they are within 10%).'},paladin:{n:'Hammer Blow',sc:'def',m:.6,d:'60% DEF: your DEF against the target\'s DEF (physical).'},
  voltaria:{n:'Debris Volley',sc:'sat',m:1,d:'100% SP.ATK against SP.DEF. Adds 1 Static.'},trutheenah:{n:'Fang Slash',sc:'atk',m:1,cleave:.4,d:'100% ATK against DEF with a 15% chance to Poison. The whip also hits one other foe in the same row for 40% ATK (5% Poison chance).'},zenera:{n:'Starlight Bolt',sc:'sat',m:1,d:'100% SP.ATK against SP.DEF.'},
- anthony:{n:'Drumbeat',sc:'sat',m:1,d:'100% SP.ATK against SP.DEF.'},theron:{n:'Hammerfall',sc:'def',m:.6,d:'60% DEF: his DEF against the target\'s DEF (physical).'},sidd:{n:'Desert Arrow',sc:'adapt',m:1,d:'100% adaptive: half ATK against DEF and half SP.ATK against SP.DEF while the two stay within 10%, otherwise his higher one. His crits add 1 Bleed stack.'},sara:{n:'Twin Slash',sc:'atk',m:.5,hits:2,d:'Hits twice, 50% ATK against DEF each time. Each hit can crit separately.'}};
+ anthony:{n:'Drumbeat',sc:'sat',m:1,d:'100% SP.ATK against SP.DEF.'},theron:{n:'Hammerfall',sc:'def',m:.6,d:'60% DEF: his DEF against the target\'s DEF (physical).'},sidd:{n:'Desert Arrow',sc:'adapt',m:1,d:'100% adaptive: half ATK against DEF and half SP.ATK against SP.DEF while the two stay within 10%, otherwise his higher one. His crits add 1 Bleed stack.'},sara:{n:'Twin Slash',sc:'atk',m:.5,hits:2,d:'Hits twice, 50% ATK against DEF each time. Each hit can crit separately.'},
+ azariah:{n:'Sunlit Slash',sc:'adapt',m:1,d:'100% adaptive.'},
+ violet:{n:'Twin Shot',sc:'atk',m:.4,twin:1,d:'2 shots of 40% ATK; each can crit. The second bullet hits another foe in the same row, else a random reachable foe. After the 7th shot it becomes Reload.'},
+ zuree:{n:'Toll',sc:'sat',m:.5,d:'50% SP.ATK against SP.DEF.'},
+ jonathan:{n:'Royal Cleave',sc:'atk',m:.6,rcleave:.2,d:'60% ATK to the target, plus 20% ATK to one other foe in the same row and one in the next row back.'},
+ paul:{n:'Warden\'s Strike',sc:'sdf',m:.45,d:'45% SP.DEF: his SP.DEF against the target\'s SP.DEF (special).'},
+ mortikah:{n:'Raven\'s Peck',sc:'sat',m:.5,d:'50% SP.ATK against SP.DEF. Moves her raven onto the target.'},
+ bjorn:{n:'Axe Chop',sc:'atk',m:.7,d:'70% ATK against DEF.'}};
 const ROWPEN={warrior:{F:1,M:.85,B:.6},paladin:{F:1,M:.85,B:.6},berserker:{F:1,M:1,B:.6},rogue:{F:1,M:1,B:.75}};
 const AOEROW={F:1,M:.85,B:.7};
 
@@ -444,15 +506,22 @@ const CLASS_KIT={
 
 // ---- unique heroes ----
 const HEROES={
- voltaria:{n:'Voltaria',title:'the Thunder Rider',cls:'warrior',g:'F',tier:1,art:'voltaria',b:{hp:95,def:65,sdf:65,atk:15,sat:105,spd:65,sta:15,ene:75},pas:'static',imm:'para',kit:['trample','magpull','lightrod','rubble','stampede'],row:'F'},
- trutheenah:{n:'Trutheenah',title:'the Venom Whip',cls:'rogue',g:'F',tier:1,art:'trutheenah',b:{hp:55,def:40,sdf:30,atk:120,sat:15,spd:120,sta:100,ene:20},pas:'venomblood',imm:'poison',kit:['thornlash','bloodbind','rainstep','knifefan','downpour'],row:'M'},
- zenera:{n:'Zenera',title:'the Moonlit Scholar',cls:'mage',g:'F',tier:1,art:'zenera',b:{hp:55,def:45,sdf:85,atk:10,sat:125,spd:60,sta:15,ene:105},pas:'crystal',imm:'freeze',kit:['crystallance','glacialgaze','mirrorcrystal','frostnova','moonglacier'],row:'B'},
- anthony:{n:'Anthony',title:'the Hearth Drummer',cls:'bard',g:'M',tier:1,art:'anthony',b:{hp:90,def:65,sdf:65,atk:15,sat:65,spd:80,sta:20,ene:100},pas:'papabear',kit:['drumshock','therethere','guardianbeat','campfire','hearthsong'],row:'B'},
- theron:{n:'Theron',title:'the Unmoving Mountain',cls:'paladin',g:'M',tier:1,art:'theron',b:{hp:135,def:125,sdf:100,atk:20,sat:15,spd:25,sta:60,ene:20},pas:'bedrock',kit:['seismic','shieldbash','shelter','holdpass','embrace'],row:'F'},
- sidd:{n:'Sidd',title:'the Desert Falcon',cls:'ranger',g:'M',tier:1,art:'sidd',b:{hp:55,def:35,sdf:35,atk:90,sat:90,spd:95,sta:50,ene:50},pas:'huntersmark',bleeder:1,kit:['barbed','talondive','sandstep','galeshot','skyfall'],row:'B'},
- sara:{n:'Sara',title:'the Fiery Heart',cls:'berserker',g:'F',tier:1,art:'sara',b:{hp:105,def:45,sdf:30,atk:125,sat:10,spd:55,sta:110,ene:20},pas:'comeatme',kit:['bladestorm','bringiton','stubborn','softspot','fury'],row:'F'}};
+ voltaria:{n:'Voltaria',title:'the Thunder Rider',cls:'warrior',g:'F',tier:1,art:'voltaria',b:{hp:95,def:65,sdf:65,atk:15,sat:105,spd:65,sta:15,ene:75},pas:'static',imm:'para',bars:'ene',kit:['trample','magpull','lightrod','rubble','stampede'],row:'F'},
+ trutheenah:{n:'Trutheenah',title:'the Venom Whip',cls:'rogue',g:'F',tier:1,art:'trutheenah',b:{hp:55,def:40,sdf:30,atk:120,sat:15,spd:120,sta:100,ene:20},pas:'venomblood',imm:'poison',bars:'sta',kit:['thornlash','bloodbind','rainstep','knifefan','downpour'],row:'M'},
+ zenera:{n:'Zenera',title:'the Moonlit Scholar',cls:'mage',g:'F',tier:1,art:'zenera',b:{hp:55,def:45,sdf:85,atk:10,sat:125,spd:60,sta:15,ene:105},pas:'crystal',imm:'freeze',bars:'ene',kit:['crystallance','glacialgaze','mirrorcrystal','frostnova','moonglacier'],row:'B'},
+ anthony:{n:'Anthony',title:'the Hearth Drummer',cls:'bard',g:'M',tier:1,art:'anthony',b:{hp:90,def:65,sdf:65,atk:15,sat:65,spd:80,sta:20,ene:100},pas:'papabear',bars:'ene',kit:['drumshock','therethere','guardianbeat','campfire','hearthsong'],row:'B'},
+ theron:{n:'Theron',title:'the Unmoving Mountain',cls:'paladin',g:'M',tier:1,art:'theron',b:{hp:135,def:125,sdf:100,atk:20,sat:15,spd:25,sta:60,ene:20},pas:'bedrock',bars:'sta',kit:['seismic','shieldbash','shelter','holdpass','embrace'],row:'F'},
+ sidd:{n:'Sidd',title:'the Desert Falcon',cls:'ranger',g:'M',tier:1,art:'sidd',b:{hp:55,def:35,sdf:35,atk:90,sat:90,spd:95,sta:50,ene:50},pas:'huntersmark',kit:['barbed','talondive','sandstep','galeshot','skyfall'],row:'B'},
+ sara:{n:'Sara',title:'the Fiery Heart',cls:'berserker',g:'F',tier:1,art:'sara',b:{hp:105,def:45,sdf:30,atk:125,sat:10,spd:55,sta:110,ene:20},pas:'comeatme',bars:'sta',kit:['bladestorm','bringiton','stubborn','softspot','fury'],row:'F'},
+ azariah:{n:'Azariah',title:'the Dusk Lantern',cls:'rogue',g:'F',tier:2,art:'azariah',b:{hp:45,def:35,sdf:30,atk:80,sat:75,spd:115,sta:60,ene:60},pas:'stolenlight',imm:'burn',kit:['sunflare','lanternflash','duskstep','embertrail','finalsunset'],row:'M'},
+ violet:{n:'Violet',title:'Last Round',cls:'ranger',g:'F',tier:2,art:'violet',b:{hp:60,def:35,sdf:30,atk:140,sat:15,spd:120,sta:85,ene:15},pas:'lethal',bars:'sta',kit:['handcannon','quietdown','smoke','bounty','lockdown'],row:'B'},
+ zuree:{n:'Zuree',title:'the Hollow Bell',cls:'mage',g:'F',tier:2,art:'zuree',b:{hp:55,def:30,sdf:85,atk:10,sat:120,spd:80,sta:15,ene:105},pas:'requiem',imm:'sleep',bars:'ene',kit:['lull','mourningmist','nightmare','slumber','lullaby'],row:'B'},
+ jonathan:{n:'Jonathan',title:'the Crownless',cls:'warrior',g:'M',tier:2,art:'jonathan',b:{hp:110,def:85,sdf:70,atk:95,sat:15,spd:35,sta:75,ene:15},pas:'resolve',bars:'sta',kit:['ironoath','royalchallenge','sweeping','kneel','crownless'],row:'F'},
+ paul:{n:'Paul',title:'the Unbound',cls:'paladin',g:'M',tier:2,art:'paul',b:{hp:110,def:50,sdf:200,atk:20,sat:20,spd:20,sta:40,ene:40},pas:'nullbrand',bars:'ene',kit:['spellward','unbind','dispel','hushblade','nullzone'],row:'F'},
+ mortikah:{n:'Mortikah',title:'the Raven Diva',cls:'bard',g:'F',tier:2,art:'mortikah',b:{hp:60,def:45,sdf:80,atk:15,sat:105,spd:75,sta:20,ene:100},pas:'omen',imm:'freeze',bars:'ene',kit:['chillingverse','spotlight','encore','murder','wintersaria'],row:'B'},
+ bjorn:{n:'Bjorn',title:'the Iron Skull',cls:'berserker',g:'M',tier:2,art:'bjorn',b:{hp:105,def:45,sdf:30,atk:125,sat:10,spd:55,sta:110,ene:20},pas:'headbutt',bars:'sta',ultcd:6,kit:['hookingaxe','thunderstomp','bloodrage','raidercleave','deathcanwait'],row:'F'}};
 const HK=Object.keys(HEROES);
-const COMING=[['Azariah','Rogue · Burn'],['Zuree','Mage · Sleep'],['Astrid','Warrior · Bleed'],['A gunslinger','Ranger · dual pistols']];
+const COMING=[['Astrid','Warrior · statuses turn into Bleed']];
 
 // ---- statuses ----
 const STS={burn:{n:'Burned',c:'#ffb07a'},freeze:{n:'Frozen',c:'#9fd3f5'},para:{n:'Paralysed',c:'#f5e06b'},poison:{n:'Poisoned',c:'#9ccc65'},sleep:{n:'Asleep',c:'#c5b8f0'}};
@@ -591,12 +660,12 @@ function makeItem(lvl,rar,slot,wt,variant){
   const gp=rar===3?[pick(GPK)]:rar===4?[pick(GPK)]:[];
   return{id:'i'+(S.nid++),slot,wt:wt||null,rar,lvl,s,gp,es:Array(ESLOTS[rar]).fill(null),name:['Worn','Sturdy','Gleaming','Runed','Dragonforged'][rar]+' '+base,on:null}}
 const weaponOf=h=>CLASSES[h.cls].w;
-const fits=(it,h)=>(it.slot!=='weapon'||it.wt===weaponOf(h))&&it.lvl<=h.lvl;
+const fits=(it,h)=>it.lvl<=h.lvl;
 const sellv=it=>Math.round((6+it.lvl*3)*(1+it.rar*1.5));
 function rollTab(t,boss,allowLeg){const w=[...DTAB[clamp(t,0,3)]];if(boss){w[2]*=2;w[3]*=2}w[0]=Math.max(0,100-w[1]-w[2]-w[3]);let r=Math.random()*100;for(let i=0;i<4;i++){if(r<w[i])return i;r-=w[i]}return 0}
 function drop(lvl,t,boss,classes){const slot=pick(SLOTS);let rar=rollTab(t,boss,false);
   if(boss&&t===3&&lvl>=20&&Math.random()<.15)rar=4;
-  const wt=slot==='weapon'?CLASSES[pick(classes)].w:null;return makeItem(lvl,rar,slot,wt,wt&&Math.random()<.25?pick(['atk','sat','mix']):null)}
+  const wt=slot==='weapon'?pick(Object.keys(WEAPON)):null;return makeItem(lvl,rar,slot,wt,wt&&Math.random()<.25?pick(['atk','sat','mix']):null)}
 function equip(h,it){const cur=item(h.gear[it.slot]);if(cur)cur.on=null;if(it.on){const o=hero(it.on);if(o)delete o.gear[it.slot]}it.on=h.id;h.gear[it.slot]=it.id}
 function unequip(h,slot){const cur=item(h.gear[slot]);if(cur)cur.on=null;delete h.gear[slot]}
 function autoEquip(h){let n=0;for(const sl of SLOTS){const cur=power(stats(h));let best=null,bv=cur;for(const it of S.items.filter(i=>!i.on&&i.slot===sl&&fits(i,h))){const was=h.gear[sl];h.gear[sl]=it.id;const v=power(stats(h));if(was)h.gear[sl]=was;else delete h.gear[sl];if(v>bv){bv=v;best=it}}if(best){equip(h,best);n++}}return n}
@@ -616,8 +685,13 @@ function ensureParty(){S.party=S.party.filter(id=>{const h=hero(id);return h&&!h
 
 // ---- unlocks ----
 const TIER_NEED=10;
-function checkUnlocks(rep){if(S.tierDone<1&&S.easyClears>=TIER_NEED){S.tierDone=1;const L=topLvl();
-  for(const k of HK){if(S.heroes.some(h=>h.key===k))continue;const h=newHero({key:k,cls:HEROES[k].cls,g:HEROES[k].g,lvl:L});autoSpend(h);S.heroes.push(h)}
+const med2=()=>(S.clears&&S.clears['1_1'])||0;
+function checkUnlocks(rep){
+  if(S.tierDone===1&&med2()>=TIER_NEED){S.tierDone=2;const L=topLvl();
+    for(const k of HK){if(HEROES[k].tier!==2||S.heroes.some(h=>h.key===k))continue;const h=newHero({key:k,cls:HEROES[k].cls,g:HEROES[k].g,lvl:L});autoSpend(h);autoEquip(h);S.heroes.push(h)}
+    rep&&rep.push('Seven more heroes answered your banner! Azariah, Violet, Zuree, Jonathan, Paul, Mortikah and Bjorn have joined you.');return true}
+  if(S.tierDone<1&&S.easyClears>=TIER_NEED){S.tierDone=1;const L=topLvl();
+  for(const k of HK){if(HEROES[k].tier!==1||S.heroes.some(h=>h.key===k))continue;const h=newHero({key:k,cls:HEROES[k].cls,g:HEROES[k].g,lvl:L});autoSpend(h);S.heroes.push(h)}
   rep&&rep.push('Seven heroes answered your banner! Voltaria, Trutheenah, Zenera, Anthony, Theron, Sidd and Sara have joined you.');return true}return false}
 
 // ---- save migration from 0.17 ----
@@ -643,7 +717,10 @@ function mkHU(h,carry){const s=stats(h),c=carry||{};
     bmax:{sta:s.sta,ene:s.ene},bar:{sta:c.sta!=null?c.sta:s.sta,ene:c.ene!=null?c.ene:s.ene},row:rowOf(h),fx:[],st:null,bl:0,blT:0,fes:0,shield:0,
     cd:{},last:null,pas:pasOf(h),imm:h.key?HEROES[h.key].imm:null,bleeder:h.key?!!HEROES[h.key].bleeder:false,moves:kitOf(h),
     basic:h.key?BASICS[h.key]:h.cls==='paladin'?BASICS.paladin:BASICS.cls,ess:new Set(essOf(h).map(e=>e.k)),essLvl:Math.max(1,...essOf(h).map(e=>e.lvl),1),first:1,parryCd:0,prio:0};
-  u.cd.ult=5;u.mainBar=u.bmax.sta>=u.bmax.ene?'sta':'ene';return u}
+  u.cd.ult=h.key&&HEROES[h.key].ultcd||5;u.mainBar=u.bmax.sta>=u.bmax.ene?'sta':'ene';
+  const ob=h.key&&HEROES[h.key].bars;if(ob==='sta'||ob==='ene'){const tot=s.sta+s.ene,o=ob==='sta'?'ene':'sta';u.oneBar=ob;u.mainBar=ob;u.bmax[ob]=tot;u.bmax[o]=0;
+    u.bar[ob]=c[ob]!=null?Math.min(tot,c[ob]):tot;u.bar[o]=0}
+  u.shots=0;return u}
 function eRowOf(role,boss){return boss?'F':role==='A'?'M':role==='C'||role==='H'?'B':'F'}
 function mkEU(f,L,boss,d){const el=EK.dm[d]||1,a=(EK.a0+EK.a1*(L-1))*f[4]*(boss?1:f[2]==='A'?.85:1)*el;
   const s={hp:Math.round((EK.hp0+EK.hp1*(L-1))*f[3]*(boss?1.6+.3*d:1)*el),atk:Math.round(a),sat:Math.round(a),def:Math.round((EK.d0+EK.d1*(L-1))*f[5]*el),sdf:Math.round((EK.d0+EK.d1*(L-1))*f[6]*el),spd:Math.round(f[7]*(1+.125*(L-1))),crit:5,cd:50,ls:0,dr:0,heal:0};
@@ -656,6 +733,7 @@ const MULK={atk:1,def:1,sat:1,sdf:1,spd:1};
 function S_(u,k,ign){let v=u.s[k]||0;let add=0;for(const f of u.fx)if(f.k===k&&!(ign==='neg'&&f.v<0)&&!(ign==='pos'&&f.v>0))add+=f.v;
   if(MULK[k]){v*=Math.max(.2,1+add);
     if(k==='def'||k==='sdf')v*=1+(u.sf||0)/100;if(k==='sat'&&u.af)v*=1+u.af/100;
+    if(u.pas==='resolve'&&k==='atk')v*=1+.04*(u.res||0);
     if(u.pas==='stolenlight'&&(k==='atk'||k==='sat'))v*=1+Math.min(.3,.1*live(foesOf(u)).filter(t=>isSt(t,'burn')).length);
     if(k==='sat'&&isSt(u,'burn'))v*=.5;if(k==='atk'&&isSt(u,'freeze'))v*=.5;if(k==='spd'&&isSt(u,'para'))v*=.5}
   else{v+=add;if(k==='crit'&&u.de)v+=u.de;if(k==='ls'){if(u.pas==='bloodlust'){const r=u.hp/u.max;v+=r<.25?10:r<.5?6:r<.7?3:0}v+=u.tmpLs||0;v=Math.min(100,v)}if(k==='crit')v=Math.min(100,v)}
@@ -675,11 +753,12 @@ function scType(a,sc){if(a.main&&['atk','sat','grit','mix'].includes(sc))sc='ada
   if(sc==='auto')sc='adapt';
   if(sc==='adapt'){const x=S_(a,'atk'),y=S_(a,'sat');sc=Math.abs(x-y)<=.1*Math.max(x,y)?'mix':x>y?'atk':'sat'}return sc}
 function rawDmg(a,t,m,sc,o){const K=40*a.lvl+40,A_=k=>S_(a,k,o.crit?'neg':null),pen=k=>{let p=0;if(k==='def'){if(a.ess.has('ashred'))p+=.1;if(a.ess.has('twin'))p+=.05}else{if(a.ess.has('sshred'))p+=.1;if(a.ess.has('twin'))p+=.05}
-    if(k==='sdf'&&o.ignSdf)p+=o.ignSdf;p=Math.min(.4,p);if(t.ess.has('fortify'))p*=.85;let d=S_(t,k,o.crit?'pos':null)*(1-p);
+    p=Math.min(.4,p);if(k==='sdf'&&o.ignSdf)p+=o.ignSdf;if(o.penAdd)p+=o.penAdd;if(k==='sdf'&&o.penMod)p+=o.penMod;if(p>0&&t.ess.has('fortify'))p*=.85;let d=S_(t,k,o.crit?'pos':null)*(1-p);
     const flat=(k==='def'&&a.ess.has('abreak'))||(k==='sdf'&&a.ess.has('sbreak'))?3*a.essLvl:0;d=Math.max(0,d-flat*(t.ess.has('fortify')?.85:1));if(o.noDef)d=0;return d},
     f=(A,D)=>2.2*A*m*K/(K+D);
   if(sc==='atk')return{d:f(A_('atk'),pen('def')),phys:1};if(sc==='sat')return{d:f(A_('sat'),pen('sdf')),phys:0};
   if(sc==='def')return{d:f(A_('def'),pen('def')),phys:1};
+  if(sc==='sdf')return{d:f(A_('sdf'),pen('sdf')),phys:0};
   if(sc==='grit'){const A=(A_('atk')+A_('sat'))/2,dd=pen('def'),ds=pen('sdf');return{d:f(A,Math.min(dd,ds)),phys:dd<=ds?1:0}}
   if(sc==='weak'){const x=A_('atk'),y=A_('sat'),dd=pen('def'),ds=pen('sdf');return{d:f(Math.max(x,y),Math.min(dd,ds)),phys:dd<=ds?1:0}}
   return{d:f(A_('atk'),pen('def'))/2+f(A_('sat'),pen('sdf'))/2,phys:.5}}
@@ -687,22 +766,29 @@ function rawDmg(a,t,m,sc,o){const K=40*a.lvl+40,A_=k=>S_(a,k,o.crit?'neg':null),
 // returns damage dealt (0 = blocked/missed)
 function hit(a,t,m,o={}){
   if(!t||t.hp<=0||a.hp<=0)return 0;
+  if(o.single&&!o.counter&&a.side!==t.side&&B.nz){const z=B.nz[t.side];if(z&&z.t>0&&z.u.hp>0&&z.u!==t){const s0=scType(a,o.sc||'atk');if(s0==='sat'||s0==='sdf'){log(`${nm(z.u)} pulls the spell onto himself`);t=z.u}}}
+  if(t.nzT>0)o={...o,penMod:-.1};
   if(t.block>0){log(`${nm(t)} blocks the attack`);return 0}
+  if(t.smoke>0&&o.single&&!o.counter&&Math.random()<.4){log(`${nm(a)} misses ${nm(t)} in the smoke`);return 0}
   if(t.dodge&&!o.sure&&!o.dot){const ok=Math.random()*100<t.dodge;t.dodge=0;if(ok){log(`${nm(t)} dodges`);return 0}}
-  const sc=scType(a,o.sc||'atk');let crit=false;if(o.canCrit&&(a.sureCrit||Math.random()*100<S_(a,'crit'))){crit=true;a.sureCrit=0}
-  let{d,phys}=rawDmg(a,t,m,sc,{ignSdf:o.ignSdf,noDef:o.noDef,crit});
+  const sc=scType(a,o.sc||'atk');const rv=B.raven&&B.raven[a.side]===t.uid;let crit=false;
+  if(o.forceCrit)crit=true;else if(o.canCrit&&((a.sureCrit&&o.basic)||Math.random()*100<S_(a,'crit')+(a.spot>0&&rv?10:0))){crit=true;if(o.basic)a.sureCrit=0}
+  let{d,phys}=rawDmg(a,t,m,sc,{ignSdf:o.ignSdf,noDef:o.noDef,crit,penAdd:o.penAdd,penMod:o.penMod});
   d*=R(.92,1.08);
   if(a.side===0&&ROWPEN[a.cls])d*=ROWPEN[a.cls][a.row]||1;if(o.aoe)d*=AOEROW[t.row]||1;
   if(o.ability&&a.ess.has('mastery'))d*=1.12;if(o.basic&&a.ess.has('edge'))d*=1.15;
   if(a.ess.has('execute')&&t.hp<t.max*.4)d*=1.3;if(a.first&&a.ess.has('opening'))d*=1.6;a.first=0;
-  if(a.pas==='static'&&isSt(t,'para'))d*=1.1;if(a.pas==='huntersmark'&&a.bl)d*=1+.1*a.bl;if(a.bleeder&&a.bl&&a.pas!=='huntersmark')d*=1+.1*a.bl;
-  if(crit)d*=1+S_(a,'cd')/100;
-  let dr=(crit?0:S_(t,'dr'))+(t.s.dr||0)+(alliesOf(t).some(x=>x.hp>0&&x.ess.has('radaura'))?5:0);dr=Math.min(25,dr);d*=1-dr/100;
+  if(a.pas==='static'&&isSt(t,'para'))d*=1.1;
+  if(a.pas==='requiem'&&isSt(t,'sleep'))d*=1.25;if(rv&&a.pas!=='omen')d*=1.1;if(t.bounty&&t.bounty.t>0&&t.bounty.side===a.side&&t.bounty.by!==a.uid)d*=1.1;
+  if(t.pas==='nullbrand'&&phys<1)d*=1-.15*(1-phys);
+  if(crit)d*=1+(S_(a,'cd')+(o.cdAdd||0))/100;
+  let dr=(crit?0:S_(t,'dr')+(t.pas==='resolve'?4*(t.res||0):0))+(t.s.dr||0)+(alliesOf(t).some(x=>x.hp>0&&x.ess.has('radaura'))?5:0);dr=Math.min(25,dr);d*=1-dr/100;
   if(t.mirror>0&&phys&&!crit)d*=1-.25*phys;
   // Sara's parry
   if(t.pas==='comeatme'&&o.single&&!o.counter&&t.parryCd<=0&&d>=t.max*.05){t.parryCd=t.furyT>0?1:2;log(`${nm(t)} parries`);counter(t,a,.35);return 0}
   if(t.pas==='bedrock')d=Math.min(d,t.max*(t.bedrock15>0?.15:.25));
   d=Math.max(1,Math.round(d));
+  if(t.sshield>0&&phys<1){const ab=Math.min(t.sshield,Math.round(d*(1-phys)));t.sshield-=ab;d-=ab;if(ab)log(`${nm(t)}'s spellward absorbs ${ab}`)}
   // Papa Bear
   if(t.side===0&&t.pas!=='papabear'&&t.hp<t.max*.4){const ab=B.H.find(x=>x.hp>0&&x.pas==='papabear');if(ab){const part=Math.round(d*.3);d-=part;takeDmg(ab,Math.round(part*.8),true);log(`${nm(ab)} takes ${Math.round(part*.8)} for ${nm(t)}`)}}
   const dealt=takeDmg(t,d);
@@ -710,6 +796,9 @@ function hit(a,t,m,o={}){
   B.fl.push({uid:t.uid,t:'-'+d,c:crit?'#ffd166':'#ff8a65'});
   if(isSt(a,'freeze')&&a.hp>0&&!B.czDone.has(a.uid)&&live(foesOf(a)).some(x=>x.pas==='crystal')){B.czDone.add(a.uid);const x=Math.round(a.max*.05);takeDmg(a,x);log(`Crystal thorns pierce ${nm(a)} for ${x}`)}
   if(t.pas==='deadeye')t.de=0;
+  if(t.pas==='resolve'&&t.hp>0)t.res=Math.min(5,(t.res||0)+1);
+  if(t.pas==='nullbrand'&&phys<1&&a.hp>0){a.fx=a.fx.filter(f=>!f.brand);a.fx.push({k:'sat',v:-.15,n:2,brand:1})}
+  if(a.pas==='omen'&&o.single&&t.hp>0){B.raven=B.raven||{};B.raven[a.side]=t.uid}
   const ls=S_(a,'ls');if(ls>0&&a.hp>0)healRaw(a,d*ls/100,true);
   // reflect
   let rf=(t.ess.has('thorns')?.25:0)+(t.reflectT>0?t.reflect:0)+(t.molten>0?.15:0);if(rf>0&&!o.counter&&a.hp>0){const r=Math.round(d*Math.min(.5,rf));takeDmg(a,r);log(`${nm(a)} takes ${r} reflected`)}
@@ -718,15 +807,18 @@ function hit(a,t,m,o={}){
   if(a.pas==='static'&&t.hp>0)addStatic(t);
   if(crit&&a.pas==='huntersmark'&&!B.bledThis.has(t.uid))bleed(a,t);
   if(t.rod>0){if(t.pas==='static')addStatic(a);else addFx(a,'spd',-.1,2)}
+  if(t.pas==='headbutt'&&phys===1&&!o.counter&&t.hp>0&&a.hp>0&&isMelee(a)&&!B.hbDone.has(a.uid)){B.hbDone.add(a.uid);log(`${nm(t)} headbutts ${nm(a)}`);hit(t,a,.15,{sc:'atk',canCrit:1,counter:1});if(a.hp>0)setStatus(a,'sleep',.1)}
   // counters (Bring It On, Fury, Soft Spot)
   if(o.single&&!o.counter&&a.hp>0){if(t.ctrT>0&&t.hp>0)counter(t,a,t.ctr);
     const sp=alliesOf(t).find(x=>x.hp>0&&x.soft&&x.soft.t>0&&x.soft.id===t.uid&&x!==t);if(sp)counter(sp,a,.35)}
   B.dmgDone=(B.dmgDone||0)+(a.side?0:d);
   return Math.max(1,dealt||d)}
+const isMelee=a=>a.side?['F','T','A'].includes(a.role):['warrior','paladin','berserker','rogue'].includes(a.cls);
 function counter(u,t,m){if(u.hp<=0||t.hp<=0)return;log(`${nm(u)} counters`);hit(u,t,m,{sc:'atk',canCrit:1,counter:1})}
-function takeDmg(t,d,quiet){let x=d;if(t.shield>0){const a=Math.min(t.shield,x);t.shield-=a;x-=a}
+function takeDmg(t,d,quiet){let x=d;if(t.shield>0){const a=Math.min(t.shield,x);t.shield-=a;x-=a;if(t.shield<=0)t.oathOn=0}
   if(x<=0)return d;
   if(t.pas==='unyielding'&&!t.uny&&t.hp-x<t.max*.2&&t.hp>t.max*.2){t.uny=1;t.shield+=Math.round(t.max*.15);log(`${nm(t)} is <b>Unyielding</b>`);const a=Math.min(t.shield,x);t.shield-=a;x-=a}
+  if(t.undying>0&&t.hp-x<1){x=Math.max(0,t.hp-1)}
   t.hp=Math.max(0,t.hp-x);if(t.hp<=0){log(`${nm(t)} falls`);t.st=null;t.bl=0}return d}
 function healRaw(u,amt,quiet){if(u.hp<=0)return 0;if(u.fes>0)amt*=.5;if(u.ess.has('vigor'))amt*=1.25;amt=Math.round(Math.min(amt,u.max-u.hp));if(amt<=0)return 0;u.hp+=amt;if(!quiet){log(`${nm(u)} recovers ${amt}`);B.fl.push({uid:u.uid,t:'+'+amt,c:'#7ee08a'})}return amt}
 function heal(src,u,amt){if(u.hp<=0)return 0;amt*=1+(src.s.heal||0)/100;if(src.side===0&&ROWPEN[src.cls])amt*=ROWPEN[src.cls][src.row]||1;if(src.pas==='harmony'&&u.hp<u.max*.3)amt*=1.25;
@@ -735,6 +827,17 @@ function addFx(u,k,v,n){u.fx.push({k,v,n})}
 function setStatus(t,k,ch,o={}){if(!t||t.hp<=0)return false;if(t.block>0)return false;  if(Math.random()>ch)return false;if(t.imm===k){log(`${nm(t)} is immune to ${STS[k].n.toLowerCase().replace('ed','')}`);return false}
   if(t.st){if(ch>=1)log(`${nm(t)} is already ${STS[t.st.k].n.toLowerCase()}`);return false}
   t.st={k,n:1,t:0};t.stat=0;log(`${nm(t)} is <b style="color:${STS[k].c}">${STS[k].n}</b>`);return true}
+function blockTurn(u){u.block=99;u.blockTurn=1;log(`${nm(u)} braces to block everything`)}
+function vInc(u,t){return (u.lockT>0?2:1)*(t&&t.bounty&&t.bounty.t>0&&t.bounty.by===u.uid?2:1)}
+function vOpts(u,inc){if(u.reload)return{lethal:false,o:{penAdd:.3}};const lethal=!!u.lethalC||(u.shots||0)+inc>=7;return{lethal,o:lethal?{penAdd:.3,forceCrit:1,cdAdd:70}:{penAdd:Math.min(.3,.05*(u.shots||0))}}}
+function vAfter(u,inc,lethal,landed){if(u.reload)return;
+  if(lethal){if(!u.lethalC)u.carry=Math.max(0,(u.shots||0)+inc-7);u.shots=7;
+    if(landed){u.lethalC=0;u.reload=1;log(`${nm(u)} fires the <b>Last Round</b>`)}else{u.lethalC=1;log(`The Last Round is still loaded`)}}
+  else u.shots=(u.shots||0)+inc}
+function vFire(u,t,m,o={}){const inc=vInc(u,t),v=vOpts(u,inc);const d=hit(u,t,m,{sc:'atk',...o,...v.o});vAfter(u,inc,v.lethal,d>0);return d}
+function vRow(u,t0){const inc=vInc(u,t0),v=vOpts(u,inc);let any=0;B.bledThis=new Set();
+  for(const x of live(foesOf(u)).filter(x=>x.row===t0.row)){const d=hit(u,x,.3,{sc:'atk',ability:1,aoe:1,...v.o});if(d>0){any=1;if(Math.random()<.5)silence(x)}}
+  vAfter(u,inc,v.lethal,any)}
 function addStatic(t){if(t.hp<=0||t.st)return;t.stc=(t.stc||0)+1;if(t.stc>=3){t.stc=0;setStatus(t,'para',1)}}
 function bleed(a,t){if(t.hp<=0)return;B.bledThis.add(t.uid);t.bl=Math.min(3,(t.bl||0)+1);t.blT=3;log(`${nm(t)} bleeds (${t.bl})`)}
 function cleanse(u,all){if(u.st){if(u.st.k==='poison'){u.st.fade=2}else u.st=null}u.bl=0;u.blT=0;u.fx=u.fx.filter(f=>f.v>=0||f.k==='dr');if(all)u.fes=0;log(`${nm(u)} is cleansed`)}
@@ -742,7 +845,7 @@ function silence(t){if(t.silImm>0||t.hp<=0)return;t.sil=1;log(`${nm(t)} is Silen
 
 // ---- move context ----
 function ctx(u,mvd,t){const c={u,t,m:mvd,
-  hit:(x,m,o={})=>hit(u,x,m,{sc:mvd.sc,ability:1,aoe:mvd.tgt==='foes'||mvd.tgt==='frontrow',single:mvd.tgt==='foe'||mvd.tgt==='auto',sure:mvd.sure,canCrit:mvd.crit||o.crit,ignSdf:o.ignSdf,noDef:u.pas==='ambush'&&!u.ambushed}),
+  hit:(x,m,o={})=>hit(u,x,m,{sc:mvd.sc,ability:1,aoe:o.aoe!=null?o.aoe:mvd.tgt==='foes'||mvd.tgt==='frontrow',single:o.single!=null?o.single:mvd.tgt==='foe'||mvd.tgt==='auto',sure:mvd.sure,canCrit:mvd.crit||o.crit,ignSdf:o.ignSdf,noDef:u.pas==='ambush'&&!u.ambushed}),
   foes:()=>live(foesOf(u)),allies:()=>live(alliesOf(u)),frontRow:()=>frontRow(u),lowest:()=>{const r=reachable(u);return r.sort((a,b)=>a.hp/a.max-b.hp/b.max)[0]},
   each:(list,fn)=>{for(const x of [...list])if(x.hp>0)fn(x)},
   buff:(x,k,v,n)=>addFx(x,k,v,n),debuff:(x,k,v,n)=>{if(x.block>0)return;addFx(x,k,v,n)},
@@ -756,21 +859,31 @@ function ctx(u,mvd,t){const c={u,t,m:mvd,
   freeBasic:()=>{const ts=reachable(u);if(ts.length)doBasic(u,pick(ts))}};return c}
 
 // ---- costs ----
-function barOf(u,mvd){if(u.side)return null;const borrowed=u.main&&!CLASS_KIT[u.cls].includes(mvd.id);if(borrowed||!mvd.sc)return u.mainBar;
-  const sc=scType(u,mvd.sc);return sc==='atk'||sc==='def'?'sta':sc==='sat'?'ene':'mix'}
+function barOf(u,mvd){if(u.side)return null;if(u.oneBar)return u.oneBar;const borrowed=u.main&&!CLASS_KIT[u.cls].includes(mvd.id);if(borrowed||!mvd.sc)return u.mainBar;
+  const sc=scType(u,mvd.sc);return sc==='atk'||sc==='def'?'sta':sc==='sat'||sc==='sdf'?'ene':'mix'}
 function costOf(mvd){return TIERC[mvd.tier]}
 function canUse(u,id){const m=MOVES[id];if(!m)return false;if(u.last===id)return'Used last turn';if(m.tier==='U'&&(u.cd.ult||0)>0)return`Ready in ${u.cd.ult}`;
-  if(u.sil)return'Silenced';const c=costOf(m),b=barOf(u,m);if(b==='mix'){if(u.bar.sta<c/2||u.bar.ene<c/2)return'Not enough';}else if(u.bar[b]<c)return'Not enough';return true}
+  if(u.sil)return'Silenced';if(m.tgt==='ally'&&m.af&&!live(alliesOf(u)).some(x=>m.af(u,x)))return'No target';const c=costOf(m),b=barOf(u,m);if(b==='mix'){if(u.bar.sta<c/2||u.bar.ene<c/2)return'Not enough';}else if(u.bar[b]<c)return'Not enough';return true}
 function pay(u,m){const c=costOf(m),b=barOf(u,m);if(b==='mix'){u.bar.sta-=c/2;u.bar.ene-=c/2}else u.bar[b]-=c}
 function needTarget(m){return m.tgt==='foe'?'foe':m.tgt==='ally'?'ally':null}
-function targets(u,m){if(m.tgt==='foe'){const tn=tauntOf(1-u.side);if(tn&&!m.any)return[tn];return reachable(u,m.any)}if(m.tgt==='ally')return live(alliesOf(u));return[]}
+function targets(u,m){if(m.tgt==='foe'){const tn=u.duskT>0?null:tauntOf(1-u.side);if(tn&&!m.any)return[tn];return reachable(u,m.any)}if(m.tgt==='ally'){const l=live(alliesOf(u));return m.af?l.filter(x=>m.af(u,x)):l}return[]}
 
-function doMove(u,id,t){const m=MOVES[id];pay(u,m);u.last=id;if(m.tier==='U')u.cd.ult=5;
-  log(`${nm(u)} uses <b>${m.n}</b>`);B.bledThis=new Set();B.czDone=new Set();m.run(ctx(u,m,t));if(u.pas==='ambush')u.ambushed=1;
+function doMove(u,id,t){const m=MOVES[id];
+  if(m.tgt==='ally'){const ok=targets(u,m);if(!ok.includes(t))t=ok[0];if(!t){const f=pick(reachable(u));if(f)doBasic(u,f);return}}
+  if(m.tgt==='foe'&&(!t||t.hp<=0)){t=pick(targets(u,m));if(!t)return}
+  pay(u,m);u.last=id;if(m.tier==='U')u.cd.ult=m.cd||5;u.lastSp=!!(m.sc&&['sat','sdf'].includes(scType(u,m.sc)));
+  log(`${nm(u)} uses <b>${m.n}</b>`);B.bledThis=new Set();B.czDone=new Set();B.hbDone=new Set();m.run(ctx(u,m,t));if(u.pas==='ambush')u.ambushed=1;
   if(u.pas==='arcane'&&m.sc&&scType(u,m.sc)!=='atk')u.af=Math.min(15,(u.af||0)+3);afterAct(u)}
-function doBasic(u,t){const b=u.basic,hits=b.hits||1;B.bledThis=new Set();B.czDone=new Set();
+function doBasic(u,t){const b=u.basic,hits=b.hits||1;B.bledThis=new Set();B.czDone=new Set();B.hbDone=new Set();
   if(!u.side&&u.bar){u.bar.sta=Math.min(u.bmax.sta,u.bar.sta+20);u.bar.ene=Math.min(u.bmax.ene,u.bar.ene+20)}
+  u.lastSp=!!(b.sc&&['sat','sdf'].includes(scType(u,b.sc)));
+  if(b.twin){if(u.reload){u.reload=0;u.shots=u.carry||0;u.carry=0;log(`${nm(u)} reloads`);u.last=null;return}
+    log(`${nm(u)} fires a <b>Twin Shot</b>`);vFire(u,t,b.m,{basic:1,single:1,canCrit:1});
+    const fo=live(foesOf(u)),pool=fo.filter(x=>x!==t&&x.row===t.row);let t2=pick(pool.length?pool:reachable(u).filter(x=>x!==t));if(!t2)t2=t.hp>0?t:pick(reachable(u));
+    if(t2)vFire(u,t2,b.m,{basic:1,single:1,canCrit:1});u.last=null;return}
   let landed=0;for(let i=0;i<hits;i++)if(t.hp>0&&hit(u,t,b.m,{sc:b.sc,basic:1,single:1,canCrit:1}))landed=1;
+  if(b.rcleave&&landed){const fo=live(foesOf(u)).filter(x=>x!==t),nx={F:'M',M:'B'}[t.row];const a1=pick(fo.filter(x=>x.row===t.row));if(a1)hit(u,a1,b.rcleave,{sc:b.sc,basic:1});
+    const a2=nx&&pick(fo.filter(x=>x.row===nx));if(a2)hit(u,a2,b.rcleave,{sc:b.sc,basic:1})}
   if(b.cleave){const o=live(foesOf(u)).find(x=>x!==t&&x.row===t.row);if(o&&hit(u,o,b.cleave,{sc:b.sc,basic:1,canCrit:1}))setStatus(o,'poison',.05)}
   if(u.pas==='venomblood'&&landed&&t.hp>0)setStatus(t,'poison',.15);
   u.last=null;afterAct(u)}
@@ -781,8 +894,8 @@ function enemyAct(u){const tn=tauntOf(0),reach=reachable(u),H=live(B.H);if(!H.le
   const smart=u.diff>=2,pickT=list=>{if(!list.length)return null;if(smart){const heal=list.find(x=>x.cls==='bard');if(heal&&Math.random()<.4)return heal;return list.sort((a,b)=>a.hp/a.max-b.hp/b.max)[0]}return pick(list)};
   const ready=u.emv.slice(1).filter(k=>!(u.ecd[k]>0));const useMove=ready.length&&Math.random()<.55;const k=useMove?pick(ready):u.emv[0];const m=EMV[k];
   if(useMove)u.ecd[k]=2;const stOK=u.diff>0;
-  log(`${nm(u)} uses <b>${m.n}</b>`);B.bledThis=new Set();B.czDone=new Set();
-  const sc=m.basic?(u.dt==='S'?'sat':'atk'):m.sp?'sat':'atk',ally=live(B.E);
+  log(`${nm(u)} uses <b>${m.n}</b>`);B.bledThis=new Set();B.czDone=new Set();B.hbDone=new Set();
+  const sc=m.basic?(u.dt==='S'?'sat':'atk'):m.sp?'sat':'atk',ally=live(B.E);u.lastSp=sc==='sat'&&!!(m.m||m.st);
   if(m.selfBuff){for(const[k2,v]of m.selfBuff)addFx(u,k2,v,2);if(m.taunt)B.tnt[1]={u,t:m.taunt};if(m.reflect){u.molten=2}return}
   if(m.aoeDeb){for(const h of H)if(!(h.block>0))for(const[k2,v]of m.aoeDeb)addFx(h,k2,v,2);return}
   if(m.heal){const w=ally.sort((a,b)=>a.hp/a.max-b.hp/b.max)[0];healRaw(w,S_(u,'sat')*2.5);if(stOK&&w.st&&Math.random()<.5)cleanse(w);return}
@@ -791,27 +904,35 @@ function enemyAct(u){const tn=tauntOf(0),reach=reachable(u),H=live(B.H);if(!H.le
     if(!ok)continue;if(m.deb)addFx(t,m.deb[0],m.deb[1],2);if(stOK){if(m.st)setStatus(t,m.st,m.ch);if(m.bleed&&!(t.block>0))bleed(u,t);if(m.fester)t.fes=2;if(m.silence)silence(t)}}}
 
 // ---- hero auto AI (deliberately simple) ----
-function heroAuto(u){const ts=reachable(u),tn=tauntOf(1);const pickT=()=>tn||pick(ts);if(!ts.length)return null;
-  const ult=u.moves[4];if(canUse(u,ult)===true){const m=MOVES[ult];return{id:ult,t:m.tgt==='foe'?pickT():m.tgt==='ally'?pick(live(B.H)):null}}
+function heroAuto(u){const ts=reachable(u),tn=u.duskT>0?null:tauntOf(1);const pickT=()=>tn||pick(ts);if(!ts.length)return null;
+  if(u.reload)return{basic:1,t:pickT()};
+  const ult=u.moves[4];if(canUse(u,ult)===true){const m=MOVES[ult];return{id:ult,t:m.tgt==='foe'?pickT():m.tgt==='ally'?pick(targets(u,m)):null}}
   const dmg=u.moves.slice(0,4).filter(id=>MOVES[id].sc&&(MOVES[id].tgt==='foe'||MOVES[id].tgt==='foes'||MOVES[id].tgt==='frontrow'||MOVES[id].tgt==='auto')&&canUse(u,id)===true);
   if(dmg.length&&Math.random()<.7){const id=pick(dmg);return{id,t:MOVES[id].tgt==='foe'?pickT():null}}
   return{basic:1,t:pickT()}}
 // smarter AI used only for balance simulations
-function heroSmart(u){const H=live(B.H),ts=reachable(u),tn=tauntOf(1);if(!ts.length)return null;const lowT=()=>tn||[...ts].sort((a,b)=>a.hp-b.hp)[0];
+function heroSmart(u){const H=live(B.H),ts=reachable(u),tn=u.duskT>0?null:tauntOf(1);if(!ts.length)return null;const lowT=()=>tn||[...ts].sort((a,b)=>a.hp-b.hp)[0];
+  if(u.reload)return{basic:1,t:lowT()};
   const ok=id=>canUse(u,id)===true;const ms=u.moves;const hurt=H.filter(x=>x.hp<x.max*.5),sts=H.filter(x=>x.st||x.bl);
-  if(ok(ms[4])){const m=MOVES[ms[4]];return{id:ms[4],t:m.tgt==='foe'?lowT():m.tgt==='ally'?H[0]:null}}
+  if(ok(ms[4])){const m=MOVES[ms[4]];return{id:ms[4],t:m.tgt==='foe'?lowT():m.tgt==='ally'?targets(u,m)[0]:null}}
   for(const id of ms.slice(0,4)){const m=MOVES[id];if(!ok(id))continue;
     if(/heal|Heals/.test(m.d)&&m.tgt==='allies'&&hurt.length>=2)return{id};
     if(/[Cc]leanses/.test(m.d)&&m.tgt==='ally'&&sts.length)return{id,t:sts[0]};
-    if(/[Tt]aunts/.test(m.d)&&!tauntOf(0)&&u.hp>u.max*.5&&u.row==='F')return{id};}
+    if(/[Tt]aunts/.test(m.d)&&!tauntOf(0)&&u.hp>u.max*.5&&u.row==='F')return{id};
+    if(id==='slumber'){const x=targets(u,m).filter(x=>x.hp<x.max*.35)[0];if(x)return{id,t:x}}
+    if(id==='unbind'){const x=targets(u,m).filter(x=>x.st||x.bl)[0];if(x)return{id,t:x}}
+    if(id==='spellward'){const x=targets(u,m).filter(x=>x.hp<x.max*.7&&!(x.sshield>0))[0];if(x)return{id,t:x}}
+    if(id==='ironoath'&&u.hp<u.max*.85&&!(u.shield>0))return{id};
+    if((id==='bloodrage'||id==='spotlight'||id==='smoke'||id==='duskstep'||id==='royalchallenge')&&Math.random()<.25)return{id,t:m.tgt==='ally'?pick(targets(u,m)):m.tgt==='foe'?lowT():null};}
   const dmg=ms.slice(0,4).filter(id=>ok(id)&&MOVES[id].sc);if(dmg.length&&Math.random()<.8){const id=pick(dmg);return{id,t:MOVES[id].tgt==='foe'?lowT():null}}
   return{basic:1,t:lowT()}}
 
 // ---- one round ----
 function order(){const all=live([...B.H,...B.E]);return all.map(u=>[u,u.prio||0,S_(u,'spd'),Math.random()]).sort((a,b)=>b[1]-a[1]||b[2]-a[2]||b[3]-a[3]).map(x=>x[0])}
 async function takeTurn(u){if(u.hp<=0||!live(B.H).length||!live(B.E).length)return;B.cur=u;u.prio=0;
+  if(u.blockTurn){u.block=0;u.blockTurn=0}u.tc=(u.tc||0)+1;
   if(u.pas==='steadfast')u.sf=Math.min(7,(u.sf||0)+1);
-  if(isSt(u,'sleep')){u.st.t++;const w=u.st.t===1?0:u.st.t===2?.5:u.st.t===3?.8:1;if(Math.random()<w){u.st=null;log(`${nm(u)} wakes up`)}else{log(`${nm(u)} is fast asleep`);await B.draw();return}}
+  if(isSt(u,'sleep')){u.st.t++;const w=u.st.fixed?(u.st.t>u.st.fixed?1:0):u.st.t===1?0:u.st.t===2?.5:u.st.t===3?.8:1;if(Math.random()<w){u.st=null;log(`${nm(u)} wakes up`)}else{log(`${nm(u)} is fast asleep`);await B.draw();return}}
   u.acted=0;
   if(u.side===1){enemyAct(u)}else{let c;const silenced=!!u.sil;
     if(B.choose&&!B.auto)c=await B.choose(u);else c=(B.ai||heroAuto)(u);
@@ -830,14 +951,22 @@ function endRound(){const all=[...B.H,...B.E];
     if(u.hp>0&&u.bl>0){const d=Math.round(u.max*.05*u.bl);takeDmg(u,d);log(`${nm(u)} bleeds for ${d}`);u.blT--;if(u.blT<=0)u.bl=0}
     if(u.hp>0&&u.ess.has('regen'))healRaw(u,u.max*.05,true);
     for(const f of u.fx)f.n--;u.fx=u.fx.filter(f=>f.n>0);
-    for(const k of['fes','block','mirror','reflectT','rod','bedrock15','ctrT','furyT','molten','silImm','parryCd'])if(u[k]>0)u[k]--;
+    for(const k of['fes','block','mirror','reflectT','rod','bedrock15','ctrT','furyT','molten','silImm','parryCd','smoke','lockT','undying','duskT','spot','nzT'])if(u[k]>0)u[k]--;
+    if(u.bounty&&u.bounty.t>0)u.bounty.t--;
     if(u.soft&&u.soft.t>0)u.soft.t--;if(u.swapBack){u.swapBack.t--;if(u.swapBack.t<=0){u.row=u.swapBack.row;u.swapBack=null}}
     if(u.cd.ult>0)u.cd.ult--;for(const k in u.ecd||{})if(u.ecd[k]>0)u.ecd[k]--;
     if(!u.side){const r=10+(u.ess.has('clarity')?5:0);u.bar.sta=Math.min(u.bmax.sta,u.bar.sta+r);u.bar.ene=Math.min(u.bmax.ene,u.bar.ene+r)}}
-  for(const s of[0,1])if(B.tnt[s]){B.tnt[s].t--;if(B.tnt[s].t<=0)B.tnt[s]=null}}
-async function fight(){B.round=0;B.tnt={0:null,1:null};B.fl=[];B.bledThis=new Set();B.czDone=new Set();B.czDone=new Set();
+  for(const s of[0,1])if(B.tnt[s]){B.tnt[s].t--;if(B.tnt[s].t<=0)B.tnt[s]=null}
+  for(const s of[0,1])if(B.nz&&B.nz[s]){B.nz[s].t--;if(B.nz[s].t<=0)B.nz[s]=null}}
+function autoPrio(u,pm){if(pm.includes('lockdown'))return{id:'lockdown'};if(pm.includes('bounty')&&(u.hp<u.max*.6||Math.random()<.3)){const ts=reachable(u,true);return{id:'bounty',t:[...ts].sort((a,b)=>b.hp-a.hp)[0]}}return null}
+async function prioWindow(ord){const done=new Set();for(const u of ord){if(u.side||u.hp<=0)continue;const i=ord.indexOf(u);if(!ord.slice(0,i).some(x=>x.side))continue;
+    const pm=u.moves.filter(id=>MOVES[id].prio&&canUse(u,id)===true);if(!pm.length||isSt(u,'sleep')||u.sil)continue;
+    let c=B.choose&&!B.auto?await B.choose(u,{prio:pm}):autoPrio(u,pm);if(c&&c.quit){B.quit=1;return done}
+    if(c&&c.id&&pm.includes(c.id)){B.cur=u;doMove(u,c.id,c.t);u.prio=0;if(u.blockTurn)u.blockPre=1;done.add(u);await B.draw()}}return done}
+async function fight(){B.round=0;B.tnt={0:null,1:null};B.nz={0:null,1:null};B.raven={};B.fl=[];B.bledThis=new Set();B.czDone=new Set();B.hbDone=new Set();
   while(live(B.H).length&&live(B.E).length&&B.round<60){B.round++;
-    for(const u of order()){await takeTurn(u);if(B.quit)return'quit';if(!live(B.H).length||!live(B.E).length)break}
+    const ord=order(),pre=await prioWindow(ord);if(B.quit)return'quit';
+    for(const u of ord){if(pre.has(u)){u.tc=(u.tc||0)+1;continue}await takeTurn(u);if(B.quit)return'quit';if(!live(B.H).length||!live(B.E).length)break}
     endRound();await B.draw()}
   return live(B.H).length&&!live(B.E).length?'win':'loss'}
 // ===== runs, rewards, progression =====
@@ -941,7 +1070,9 @@ function vCompany(){const c=curSub('co','team');
   return `<h2>Company</h2>${subT('co',[['team','Heroes'],['jobs','Missions'],['est','Estate'],['mem','Memorial']])}${c==='jobs'?vJobs():c==='est'?vEstate():c==='mem'?vMemorial():vTeam()}`}
 const subT=(g,list)=>`<div class="stabs">${list.map(([k,n])=>`<button class="${curSub(g,list[0][0])===k?'on':''}" data-a="sub" data-g="${g}" data-v="${k}">${n}</button>`).join('')}</div>`;
 const curSub=(g,d)=>UI.sub[g]||d;
-function unlockCard(){if(S.tierDone>=1)return '';const n=Math.min(TIER_NEED,S.easyClears);
+function unlockCard(){if(S.tierDone===1){const n=Math.min(TIER_NEED,med2());
+    return `<div class="card" style="border-color:var(--gold)"><b>The second banner</b><p class="sm" style="margin:6px 0">Clear the ${Z[1].n} on Medium ${TIER_NEED} times and seven more heroes will join you: Azariah, Violet, Zuree, Jonathan, Paul, Mortikah and Bjorn.</p>${bar(n,TIER_NEED,'var(--gold)')}<p class="sm mut">${n} of ${TIER_NEED} Medium clears in the ${Z[1].n}</p></div>`}
+  if(S.tierDone>=1)return '';const n=Math.min(TIER_NEED,S.easyClears);
   return `<div class="card" style="border-color:var(--gold)"><b>Raise your banner</b><p class="sm" style="margin:6px 0">Clear any region on Easy ${TIER_NEED} times and seven heroes will answer your call: Voltaria, Trutheenah, Zenera, Anthony, Theron, Sidd and Sara.</p>${bar(n,TIER_NEED,'var(--gold)')}<p class="sm mut">${n} of ${TIER_NEED} Easy clears</p></div>`}
 function vTeam(){ensureParty();const p=S.party.map(hero).filter(Boolean),rest=S.heroes.filter(h=>!S.party.includes(h.id)&&!h.dead);
   return `${unlockCard()}<h2>Party <span class="mut sm">${p.length} of 5</span></h2><div class="row"><button class="btn sm ghost" data-a="eqall" data-v="party">Equip best for the party</button></div><div class="grid">${p.map(h=>hcard(h,true)).join('')}</div>
@@ -974,7 +1105,7 @@ function heroSheet(h){const s=stats(h),x=CLASSES[h.cls],pk=pasOf(h),pa=UI.pa&&UI
 function moveCard(m,extra,isMain,cls){const desc=isMain&&m.dm&&!CLASS_KIT[cls].includes(m.id)?m.dm:m.d;return `<b>${m.n}</b>${isMain&&m.sc&&m.sc!=='def'?'':''} <span class="mut">${m.tier==='U'?'Ultimate · 35 · 5-turn cooldown':({L:'Light · 15',M:'Medium · 25',H:'Heavy · 35'})[m.tier]}</span>${extra||''}<br>${esc(desc)}${isMain&&m.sc&&m.sc!=='def'?'<br><span class="mut">For your hero, damage uses your higher attack stat.</span>':''}`}
 function mvOptions(h,i){const opts=[[CLASS_KIT[h.cls][i],'Class move']];for(const o of S.heroes)if(o.key){const k=HEROES[o.key].kit[i];const cnt=borrowCount(h,o.key,i);if((!o.dead||(h.mv||[])[i]===k)&&cnt<2)opts.push([k,`From ${HEROES[o.key].n}${o.dead?' (fallen)':''}`])}return opts}
 function moveList(h,kit){const b=h.key?BASICS[h.key]:h.cls==='paladin'?BASICS.paladin:BASICS.cls;
-  return `<div class="note sm"><b>Basic: ${b.n}</b><br>${esc(b.d)}<br><span class="mut">Can crit. Refills 20 Stamina and 20 Energy. Can be used every turn.</span></div>`+kit.map((id,i)=>{const m=MOVES[id],slot=i<4?`Ability ${i+1}`:'Ultimate';
+  return `<div class="note sm"><b>Basic: ${b.n}</b><br>${esc(b.d)}<br><span class="mut">Can crit. ${u.oneBar?`Refills 20 ${u.oneBar==='sta'?'Stamina':'Energy'}.`:'Refills 20 Stamina and 20 Energy.'} Can be used every turn.</span></div>`+kit.map((id,i)=>{const m=MOVES[id],slot=i<4?`Ability ${i+1}`:'Ultimate';
     if(!h.main)return `<div class="note sm"><span class="mut">${slot}</span><br>${moveCard(m)}</div>`;
     const opts=mvOptions(h,i),open=UI.mvOpen===h.id+':'+i;
     return `<div class="note sm"><span class="mut">${slot}</span><br>${moveCard(m,'',true,h.cls)}${opts.length>1?`<div class="row" style="margin-top:6px"><button class="btn sm ghost" data-a="mvopen" data-id="${h.id}" data-i="${i}">${open?'Hide choices':`Change (${opts.length} choices)`}</button></div>`:''}
@@ -1051,20 +1182,22 @@ function rowsHTML(list,foe){const o={F:0,M:1,B:2},us=[...list].sort((a,b)=>o[a.r
 function drawB(){if(!B)return;header();const z=Z[B.z],w=B.wait,u=w&&w.u;B.fl=B.fl||[];
   const canAuto=B.boss?bossAutoOK(B.z,B.d):(Z[B.z].tower||Z[B.z].endless||autoOK(B.z,B.d));
   let panel='';if(u){if(UI.sel&&UI.sel.pool)panel=`<div class="bpan"><span><b>${esc(UI.sel.label)}</b>: choose a target</span><button class="btn sm ghost" data-a="bcancel">Cancel</button></div>`;
+    else if(w.prio){const ms=u.moves.map((id,i)=>w.prio.includes(id)?`<button class="mvb" data-a="bmv" data-i="${i}" data-tip="${i}"><b>${MOVES[id].n}</b><span>Priority · acts first</span></button>`:'').join('');
+      panel=`<div class="bpan"><div id="tip" class="tip" hidden></div><b>${esc(u.name)}: act first this round?</b><p class="sm mut" style="margin:0">A foe is faster this round. A priority move goes before everyone and uses her turn.</p><div class="mvg">${ms}<button class="mvb" data-a="bskip"><b>Not now</b><span>Wait for her normal turn</span></button></div></div>`}
     else{const ms=u.moves.map((id,i)=>{const m=MOVES[id],ok=canUse(u,id),c=costOf(m),b=barOf(u,m);return `<button class="mvb" data-a="bmv" data-i="${i}" data-tip="${i}" ${ok===true?'':'aria-disabled="true"'}><b>${m.n}</b><span>${ok===true?(m.tier==='U'?'Ultimate':`${{L:'Light',M:'Medium',H:'Heavy'}[m.tier]} · ${c} ${b==='mix'?'split':b==='sta'?'Stamina':'Energy'}`):ok}</span></button>`}).join('');
-      panel=`<div class="bpan"><div id="tip" class="tip" hidden></div><div style="display:flex;justify-content:space-between"><b>${esc(u.name)}</b><span class="sm"><span style="color:#e0a43a">${Math.round(u.bar.sta)}</span> · <span style="color:#7fb0f0">${Math.round(u.bar.ene)}</span></span></div><div class="mvg"><button class="mvb" data-a="bbasic" data-tip="basic"><b>${u.basic.n}</b><span>Basic · +20 to both bars</span></button>${ms}</div><p class="sm mut" style="margin:0">Hold a move (or hover on a computer) to see what it does.</p>${u.sil?'<p class="sm" style="color:#f0b46a">Silenced: only a basic attack this turn.</p>':''}</div>`}}
+      panel=`<div class="bpan"><div id="tip" class="tip" hidden></div><div style="display:flex;justify-content:space-between"><b>${esc(u.name)}</b><span class="sm">${u.bmax.sta>0?`<span style="color:#e0a43a">${Math.round(u.bar.sta)} Stamina</span>`:''}${u.bmax.sta>0&&u.bmax.ene>0?' · ':''}${u.bmax.ene>0?`<span style="color:#7fb0f0">${Math.round(u.bar.ene)} Energy</span>`:''}</span></div><div class="mvg"><button class="mvb" data-a="bbasic" data-tip="basic"><b>${u.basic.n}</b><span>Basic · +20 to ${u.oneBar?'its bar':'both bars'}</span></button>${ms}</div><p class="sm mut" style="margin:0">Hold a move (or hover on a computer) to see what it does.</p>${u.sil?'<p class="sm" style="color:#f0b46a">Silenced: only a basic attack this turn.</p>':''}</div>`}}
   $('#view').innerHTML=`<div class="bwrap"><div class="bhd"><div><b>${z.n}</b><br><span class="sm mut">${z.tower||z.endless?'':DIFF[B.d].n+' · '}${B.label} · Round ${B.round}</span></div><div style="display:flex;gap:6px">${canAuto?`<button class="btn sm ${B.auto?'':'ghost'}" data-a="bauto">${B.auto?'Auto on':'Auto'}</button>`:''}${S.mode==='normal'?`<button class="btn sm ghost" data-a="bquit">Quit</button>`:''}</div></div>
   <div class="bside foe">${rowsHTML(B.E,true)}</div><div class="blog">${B.log.slice(-3).map(x=>`<div>${x}</div>`).join('')}</div><div class="bside">${rowsHTML(B.H,false)}</div>${panel}</div>`;
   B.fl=[]}
 const B_DRAW=async()=>{drawB();await sleep(B&&B.auto?260:420)};
-const SCN={atk:'physical: your ATK against the target\'s DEF',sat:'special: your SP.ATK against the target\'s SP.DEF',def:'your DEF against the target\'s DEF (physical)',grit:'grit: the average of your ATK and SP.ATK against the target\'s weaker defence',mix:'mixed: half from ATK against DEF, half from SP.ATK against SP.DEF'};
+const SCN={atk:'physical: your ATK against the target\'s DEF',sat:'special: your SP.ATK against the target\'s SP.DEF',def:'your DEF against the target\'s DEF (physical)',sdf:'your SP.DEF against the target\'s SP.DEF (special)',weak:'your higher attack stat against the target\'s weaker defence',grit:'grit: the average of your ATK and SP.ATK against the target\'s weaker defence',mix:'mixed: half from ATK against DEF, half from SP.ATK against SP.DEF'};
 const TGN={foe:'One foe',auto:'The foe with the lowest HP',foes:'Every foe',frontrow:'Every foe in the first row',ally:'One ally',allies:'Your whole party',self:'Itself'};
 function moveInfo(u,id){if(id==='basic'){const b=u.basic,sc=scType(u,b.sc==='def'?'def':b.sc);const hits=b.hits||1;
     return `<b>${esc(b.n)}</b> · Basic attack<br>${hits>1?`${hits} hits of ${Math.round(b.m*100)}%`:`${Math.round(b.m*100)}%`} damage, ${SCN[sc]}.${b.cleave?` Also hits one other foe in the same row for ${Math.round(b.cleave*100)}%.`:''}<br>Can crit (${Math.round(S_(u,'crit'))}% chance, +${Math.round(S_(u,'cd'))}% damage). Refills 20 Stamina and 20 Energy. Can be used every turn.`}
   const m=MOVES[id],ok=canUse(u,id),b=barOf(u,m),c=costOf(m),borrowed=u.main&&!CLASS_KIT[u.cls].includes(id);
-  const sc=m.sc?scType(u,m.sc==='def'?'def':m.sc):null;
-  return `<b>${esc(m.n)}</b> · ${m.tier==='U'?'Ultimate':{L:'Light',M:'Medium',H:'Heavy'}[m.tier]}<br>${esc(borrowed&&m.dm?m.dm:m.d)}<br><span class="mut">Target: ${TGN[m.tgt]}${m.any?', in any row':''}.${sc?` Damage is ${SCN[sc]}.`:' Deals no damage.'}${m.sure?' Always lands (cannot be dodged).':''}${m.crit?' Can crit.':''}</span><br><span class="mut">Cost: ${c} ${b==='mix'?'(half Stamina, half Energy)':b==='sta'?'Stamina':'Energy'}.${m.tier==='U'?' Cooldown: 5 turns after use.':''} Can't be used twice in a row.</span>${ok===true?'':`<br><b style="color:#f0b46a">${ok}</b>`}`}
-function chooseUI(u){return new Promise(res=>{B.wait={u,res};UI.sel=null;drawB()})}
+  const sc=m.sc?(['def','sdf','weak'].includes(m.sc)?m.sc:scType(u,m.sc)):null;
+  return `<b>${esc(m.n)}</b> · ${m.tier==='U'?'Ultimate':{L:'Light',M:'Medium',H:'Heavy'}[m.tier]}<br>${esc(borrowed&&m.dm?m.dm:m.d)}<br><span class="mut">Target: ${TGN[m.tgt]}${m.any?', in any row':''}.${sc?` Damage is ${SCN[sc]}.`:' Deals no damage.'}${m.sure?' Always lands (cannot be dodged).':''}${m.crit?' Can crit.':''}</span><br><span class="mut">Cost: ${c} ${b==='mix'?'(half Stamina, half Energy)':b==='sta'?'Stamina':'Energy'}.${m.tier==='U'?` Cooldown: ${m.cd||5} turns after use.`:''}${m.prio?' Priority: when a foe is faster, you can use it before anyone acts.':''} Can't be used twice in a row.</span>${ok===true?'':`<br><b style="color:#f0b46a">${ok}</b>`}`}
+function chooseUI(u,o){return new Promise(res=>{B.wait={u,res,prio:o&&o.prio};UI.sel=null;drawB()})}
 function resolveChoice(c){if(!B||!B.wait)return;const r=B.wait.res;B.wait=null;UI.sel=null;r(c)}
 
 async function runLoop(zi,d){const z=Z[zi];ensureParty();if(!partyHeroes().length)return toast('Nobody in your party can fight');
@@ -1102,6 +1235,7 @@ const GUIDE=[['Goal','Lead your banner through the regions. Clear any region on 
  ['Modes','Normal: fallen heroes are back after the battle, and you can quit battles. Hardcore: fallen heroes are lost forever (except your own hero) and battles can\'t be quit.']];
 // ===== events, patches, start =====
 const PATCHES=[
+ {v:'0.19.0',d:'28 Dec 2026',n:['The second banner: seven new heroes join after 10 Medium clears in the Bandit Hideout. Azariah, the Dusk Lantern (Rogue, Burn); Violet, Last Round (Ranger, a 7-shot ramp); Zuree, the Hollow Bell (Mage, Sleep); Jonathan, the Crownless (Warrior, tank with an execute); Paul, the Unbound (Paladin, anti-mage); Mortikah, the Raven Diva (Bard, Freeze and her raven Alchemy); Bjorn, the Iron Skull (Berserker, Headbutt).','Priority moves: when a foe is faster this round, Violet can use Bounty or Lockdown before anyone acts.','Weapons for everyone: any hero can equip any weapon. Weapons drop in every type, and Equip best considers them all.','One bar per hero: heroes whose moves only use Stamina or only Energy now have a single, bigger bar. Sidd, Azariah and your own hero keep both.','Penetration: the 40% cap now applies only to essences; penetration from abilities stacks on top.','Sidd: Sandstorm Step\'s guaranteed crit now waits for his next basic attack only. He no longer gains damage from bleeding himself.']},
  {v:'0.18.9',d:'23 Dec 2026',n:['Critical hits now work like in Pokémon: a crit ignores the attacker\'s lowered ATK or SP.ATK, the target\'s raised DEF or SP.DEF, and temporary damage reduction from abilities (such as Lightning Rod, Hold the Pass or Mirror Crystal). Statuses like Burn and Freeze still apply, and so do shields, Block, Bedrock and damage reduction from gear and essences.']},
  {v:'0.18.8',d:'23 Dec 2026',n:['Formation limits: at most 3 heroes in the front row, 3 in the middle and 2 in the back. A row can hold just one hero. Full rows are greyed out in the row picker.','Warnings: picking a row where a hero is weaker tells you how much, party cards show a warning, and before a battle you get a reminder with Fight anyway or Fix formation.']},
  {v:'0.18.7',d:'23 Dec 2026',n:['Fixed: on a computer, hovering over moves in battle was unreliable and the details box pushed the moves down, so it kept showing the wrong move. The box now floats above the moves without moving anything, and it follows whichever move your mouse is on.']},
@@ -1189,6 +1323,7 @@ document.addEventListener('click',async e=>{if(UI.lp){UI.lp=0;if(e.target.closes
     case'bbasic':{if(!B||!B.wait)break;const u=B.wait.u,tn=tauntOf(1),pool=tn?[tn]:reachable(u);if(pool.length===1)resolveChoice({basic:1,t:pool[0]});else{UI.sel={basic:1,label:u.basic.n,pool};drawB()}break}
     case'tgt':{if(!B||!UI.sel)break;const t=[...B.H,...B.E].find(x=>x.uid===+d.u);const s=UI.sel;if(s.basic)resolveChoice({basic:1,t});else resolveChoice({id:s.id,t});break}
     case'bcancel':UI.sel=null;drawB();break;
+    case'bskip':resolveChoice({skip:1});break;
     case'bauto':if(B){B.auto=!B.auto;if(B.auto&&B.wait)resolveChoice(heroAuto(B.wait.u));drawB()}break;
     case'bquit':if(B&&S.mode==='normal'){if(B.wait)resolveChoice({quit:1});else B.quit=1}break;
     case'theme':document.documentElement.className=d.v;try{localStorage.setItem('bnb_theme',d.v)}catch(x){}render();break;
