@@ -28,9 +28,10 @@ function S_(u,k,ign){let v=u.s[k]||0;let add=0;for(const f of u.fx)if(f.k===k&&!
   if(MULK[k]){v*=Math.max(.2,1+add);
     if(k==='def'||k==='sdf')v*=1+(u.sf||0)/100;if(k==='sat'&&u.af)v*=1+u.af/100;
     if(u.pas==='resolve'&&k==='atk')v*=1+.04*(u.res||0);
+    if(u.pas==='laststand'&&k==='atk')v*=1+.1*(u.bl||0);if(u.dance){if(k==='atk'||k==='spd')v*=1.25;if(k==='def'||k==='sdf')v*=.75}
     if(u.pas==='stolenlight'&&(k==='atk'||k==='sat'))v*=1+Math.min(.3,.1*live(foesOf(u)).filter(t=>isSt(t,'burn')).length);
     if(k==='sat'&&isSt(u,'burn'))v*=.5;if(k==='atk'&&isSt(u,'freeze'))v*=.5;if(k==='spd'&&isSt(u,'para'))v*=.5}
-  else{v+=add;if(k==='crit'&&u.de)v+=u.de;if(k==='ls'){if(u.pas==='bloodlust'){const r=u.hp/u.max;v+=r<.25?10:r<.5?6:r<.7?3:0}v+=u.tmpLs||0;v=Math.min(100,v)}if(k==='crit')v=Math.min(100,v)}
+  else{v+=add;if(k==='crit'&&u.de)v+=u.de;if(k==='ls'){if(u.dance)v+=10;if(u.pas==='bloodlust'){const r=u.hp/u.max;v+=r<.25?10:r<.5?6:r<.7?3:0}v+=u.tmpLs||0;v=Math.min(100,v)}if(k==='crit')v=Math.min(100,v)}
   return v}
 const isSt=(u,k)=>u.st&&u.st.k===k;
 const foesOf=u=>u.side?B.H:B.E,alliesOf=u=>u.side?B.E:B.H;
@@ -47,7 +48,7 @@ function scType(a,sc){if(a.main&&['atk','sat','grit','mix'].includes(sc))sc='ada
   if(sc==='auto')sc='adapt';
   if(sc==='adapt'){const x=S_(a,'atk'),y=S_(a,'sat');sc=Math.abs(x-y)<=.1*Math.max(x,y)?'mix':x>y?'atk':'sat'}return sc}
 function rawDmg(a,t,m,sc,o){const K=40*a.lvl+40,A_=k=>S_(a,k,o.crit?'neg':null),pen=k=>{let p=0;if(k==='def'){if(a.ess.has('ashred'))p+=.1;if(a.ess.has('twin'))p+=.05}else{if(a.ess.has('sshred'))p+=.1;if(a.ess.has('twin'))p+=.05}
-    p=Math.min(.4,p);if(k==='sdf'&&o.ignSdf)p+=o.ignSdf;if(o.penAdd)p+=o.penAdd;if(k==='sdf'&&o.penMod)p+=o.penMod;if(p>0&&t.ess.has('fortify'))p*=.85;let d=S_(t,k,o.crit?'pos':null)*(1-p);
+    p=Math.min(.4,p);if(k==='def'&&a.dance)p+=.1;if(k==='sdf'&&o.ignSdf)p+=o.ignSdf;if(o.penAdd)p+=o.penAdd;if(k==='sdf'&&o.penMod)p+=o.penMod;if(p>0&&t.ess.has('fortify'))p*=.85;let d=S_(t,k,o.crit?'pos':null)*(1-p);
     const flat=(k==='def'&&a.ess.has('abreak'))||(k==='sdf'&&a.ess.has('sbreak'))?3*a.essLvl:0;d=Math.max(0,d-flat*(t.ess.has('fortify')?.85:1));if(o.noDef)d=0;return d},
     f=(A,D)=>2.2*A*m*K/(K+D);
   if(sc==='atk')return{d:f(A_('atk'),pen('def')),phys:1};if(sc==='sat')return{d:f(A_('sat'),pen('sdf')),phys:0};
@@ -82,16 +83,18 @@ function hit(a,t,m,o={}){
   if(t.pas==='comeatme'&&o.single&&!o.counter&&t.parryCd<=0&&d>=t.max*.05){t.parryCd=t.furyT>0?1:2;log(`${nm(t)} parries`);counter(t,a,.35);return 0}
   if(t.pas==='bedrock')d=Math.min(d,t.max*(t.bedrock15>0?.15:.25));
   d=Math.max(1,Math.round(d));
+  if(t.thornT>0&&!o.counter&&a.hp>0&&t.bl>0){const r=Math.round(d*Math.min(.25,.05*t.bl));if(r>0){d-=r;takeDmg(a,r);log(`${nm(a)} is pricked by thorns for ${r}`)}}
   if(t.sshield>0&&phys<1){const ab=Math.min(t.sshield,Math.round(d*(1-phys)));t.sshield-=ab;d-=ab;if(ab)log(`${nm(t)}'s spellward absorbs ${ab}`)}
   // Papa Bear
   if(t.side===0&&t.pas!=='papabear'&&t.hp<t.max*.4){const ab=B.H.find(x=>x.hp>0&&x.pas==='papabear');if(ab){const part=Math.round(d*.3);d-=part;takeDmg(ab,Math.round(part*.8),true);log(`${nm(ab)} takes ${Math.round(part*.8)} for ${nm(t)}`)}}
-  const dealt=takeDmg(t,d);
+  const dealt=takeDmg(t,d);a.lastHit=d;
   log(`${nm(a)} hits ${nm(t)} for <b>${d}</b>${crit?' (critical)':''}`);
   B.fl.push({uid:t.uid,t:'-'+d,c:crit?'#ffd166':'#ff8a65'});
   if(isSt(a,'freeze')&&a.hp>0&&!B.czDone.has(a.uid)&&live(foesOf(a)).some(x=>x.pas==='crystal')){B.czDone.add(a.uid);const x=Math.round(a.max*.05);takeDmg(a,x);log(`Crystal thorns pierce ${nm(a)} for ${x}`)}
   if(t.pas==='deadeye')t.de=0;
+  if(t.veil&&a.side!==t.side&&a.hp>0){t.veil=0;bleed(t,a)}
   if(t.pas==='resolve'&&t.hp>0)t.res=Math.min(5,(t.res||0)+1);
-  if(t.pas==='nullbrand'&&phys<1&&a.hp>0){a.fx=a.fx.filter(f=>!f.brand);a.fx.push({k:'sat',v:-.15,n:2,brand:1})}
+  if(t.pas==='nullbrand'&&phys<1&&a.hp>0){if(!a.dance){a.fx=a.fx.filter(f=>!f.brand);a.fx.push({k:'sat',v:-.15,n:2,brand:1})}}
   if(a.pas==='omen'&&o.single&&t.hp>0){B.raven=B.raven||{};B.raven[a.side]=t.uid}
   const ls=S_(a,'ls');if(ls>0&&a.hp>0)healRaw(a,d*ls/100,true);
   // reflect
@@ -117,8 +120,9 @@ function takeDmg(t,d,quiet){let x=d;if(t.shield>0){const a=Math.min(t.shield,x);
 function healRaw(u,amt,quiet){if(u.hp<=0)return 0;if(u.fes>0)amt*=.5;if(u.ess.has('vigor'))amt*=1.25;amt=Math.round(Math.min(amt,u.max-u.hp));if(amt<=0)return 0;u.hp+=amt;if(!quiet){log(`${nm(u)} recovers ${amt}`);B.fl.push({uid:u.uid,t:'+'+amt,c:'#7ee08a'})}return amt}
 function heal(src,u,amt){if(u.hp<=0)return 0;amt*=1+(src.s.heal||0)/100;if(src.side===0&&ROWPEN[src.cls])amt*=ROWPEN[src.cls][src.row]||1;if(src.pas==='harmony'&&u.hp<u.max*.3)amt*=1.25;
   if(src.side===0&&Math.random()*100<S_(src,'crit'))amt*=1+S_(src,'cd')/200;const got=healRaw(u,amt);if(src.ess.has('wardlight')&&got>0)u.shield+=Math.round(got*.15);return got}
-function addFx(u,k,v,n){u.fx.push({k,v,n})}
+function addFx(u,k,v,n){if(v<0&&u.dance)return;u.fx.push({k,v,n})}
 function setStatus(t,k,ch,o={}){if(!t||t.hp<=0)return false;if(t.block>0)return false;  if(Math.random()>ch)return false;if(t.imm===k){log(`${nm(t)} is immune to ${STS[k].n.toLowerCase().replace('ed','')}`);return false}
+  if(t.pas==='laststand'&&(t.bl||0)<5){t.bl=(t.bl||0)+1;t.blT=3;log(`${nm(t)} turns ${STS[k].n.toLowerCase()} into Bleed (${t.bl})`);return false}
   if(t.st){if(ch>=1)log(`${nm(t)} is already ${STS[t.st.k].n.toLowerCase()}`);return false}
   t.st={k,n:1,t:0};t.stat=0;log(`${nm(t)} is <b style="color:${STS[k].c}">${STS[k].n}</b>`);return true}
 function blockTurn(u){u.block=99;u.blockTurn=1;log(`${nm(u)} braces to block everything`)}
@@ -133,8 +137,8 @@ function vRow(u,t0){const inc=vInc(u,t0),v=vOpts(u,inc);let any=0;B.bledThis=new
   for(const x of live(foesOf(u)).filter(x=>x.row===t0.row)){const d=hit(u,x,.3,{sc:'atk',ability:1,aoe:1,...v.o});if(d>0){any=1;if(Math.random()<.5)silence(x)}}
   vAfter(u,inc,v.lethal,any)}
 function addStatic(t){if(t.hp<=0||t.st)return;t.stc=(t.stc||0)+1;if(t.stc>=3){t.stc=0;setStatus(t,'para',1)}}
-function bleed(a,t){if(t.hp<=0)return;B.bledThis.add(t.uid);t.bl=Math.min(3,(t.bl||0)+1);t.blT=3;log(`${nm(t)} bleeds (${t.bl})`)}
-function cleanse(u,all){if(u.st){if(u.st.k==='poison'){u.st.fade=2}else u.st=null}u.bl=0;u.blT=0;u.fx=u.fx.filter(f=>f.v>=0||f.k==='dr');if(all)u.fes=0;log(`${nm(u)} is cleansed`)}
+function bleed(a,t){if(t.hp<=0)return;B.bledThis.add(t.uid);t.bl=Math.min(t.pas==='laststand'?5:3,(t.bl||0)+1);t.blT=3;log(`${nm(t)} bleeds (${t.bl})`)}
+function cleanse(u,all){if(u.st){if(u.st.k==='poison'){u.st.fade=2}else u.st=null}if(u.pas!=='laststand'){u.bl=0;u.blT=0}u.fx=u.fx.filter(f=>f.v>=0||f.k==='dr');if(all)u.fes=0;log(`${nm(u)} is cleansed`)}
 function silence(t){if(t.silImm>0||t.hp<=0)return;t.sil=1;log(`${nm(t)} is Silenced`)}
 
 // ---- move context ----
@@ -157,7 +161,7 @@ function barOf(u,mvd){if(u.side)return null;if(u.oneBar)return u.oneBar;const bo
   const sc=scType(u,mvd.sc);return sc==='atk'||sc==='def'?'sta':sc==='sat'||sc==='sdf'?'ene':'mix'}
 function costOf(mvd){return TIERC[mvd.tier]}
 function canUse(u,id){const m=MOVES[id];if(!m)return false;if(u.last===id)return'Used last turn';if(m.tier==='U'&&(u.cd.ult||0)>0)return`Ready in ${u.cd.ult}`;
-  if(u.sil)return'Silenced';if(m.tgt==='ally'&&m.af&&!live(alliesOf(u)).some(x=>m.af(u,x)))return'No target';const c=costOf(m),b=barOf(u,m);if(b==='mix'){if(u.bar.sta<c/2||u.bar.ene<c/2)return'Not enough';}else if(u.bar[b]<c)return'Not enough';return true}
+  if(m.once&&u.usedOnce)return'Used this stage';if(u.sil)return'Silenced';if(m.tgt==='ally'&&m.af&&!live(alliesOf(u)).some(x=>m.af(u,x)))return'No target';const c=costOf(m),b=barOf(u,m);if(b==='mix'){if(u.bar.sta<c/2||u.bar.ene<c/2)return'Not enough';}else if(u.bar[b]<c)return'Not enough';return true}
 function pay(u,m){const c=costOf(m),b=barOf(u,m);if(b==='mix'){u.bar.sta-=c/2;u.bar.ene-=c/2}else u.bar[b]-=c}
 function needTarget(m){return m.tgt==='foe'?'foe':m.tgt==='ally'?'ally':null}
 function targets(u,m){if(m.tgt==='foe'){const tn=u.duskT>0?null:tauntOf(1-u.side);if(tn&&!m.any)return[tn];return reachable(u,m.any)}if(m.tgt==='ally'){const l=live(alliesOf(u));return m.af?l.filter(x=>m.af(u,x)):l}return[]}
@@ -176,6 +180,7 @@ function doBasic(u,t){const b=u.basic,hits=b.hits||1;B.bledThis=new Set();B.czDo
     const fo=live(foesOf(u)),pool=fo.filter(x=>x!==t&&x.row===t.row);let t2=pick(pool.length?pool:reachable(u).filter(x=>x!==t));if(!t2)t2=t.hp>0?t:pick(reachable(u));
     if(t2)vFire(u,t2,b.m,{basic:1,single:1,canCrit:1});u.last=null;return}
   let landed=0;for(let i=0;i<hits;i++)if(t.hp>0&&hit(u,t,b.m,{sc:b.sc,basic:1,single:1,canCrit:1}))landed=1;
+  if(b.gentle&&landed&&t.hp>0){bleed(u,t);const got=u.lastHit||0;if(got)healRaw(u,got*.05*(t.bl||0))}
   if(b.rcleave&&landed){const fo=live(foesOf(u)).filter(x=>x!==t),nx={F:'M',M:'B'}[t.row];const a1=pick(fo.filter(x=>x.row===t.row));if(a1)hit(u,a1,b.rcleave,{sc:b.sc,basic:1});
     const a2=nx&&pick(fo.filter(x=>x.row===nx));if(a2)hit(u,a2,b.rcleave,{sc:b.sc,basic:1})}
   if(b.cleave){const o=live(foesOf(u)).find(x=>x!==t&&x.row===t.row);if(o&&hit(u,o,b.cleave,{sc:b.sc,basic:1,canCrit:1}))setStatus(o,'poison',.05)}
@@ -242,17 +247,17 @@ function endRound(){const all=[...B.H,...B.E];
   for(const u of all){if(u.hp<=0)continue;
     if(u.st&&u.st.k==='poison'){const n=u.st.fade?Math.max(0,u.st.n-1):u.st.n;if(n>0){const d=Math.round(u.max*n/32);takeDmg(u,d);log(`${nm(u)} takes ${d} poison`);B.fl.push({uid:u.uid,t:'-'+d,c:'#9ccc65'})}
       if(u.st){if(u.st.fade){u.st.n=n;u.st.fade--;if(u.st.fade<=0||n<=0)u.st=null}else u.st.n=Math.min(16,u.st.n+1)}}
-    if(u.hp>0&&u.bl>0){const d=Math.round(u.max*.05*u.bl);takeDmg(u,d);log(`${nm(u)} bleeds for ${d}`);u.blT--;if(u.blT<=0)u.bl=0}
+    if(u.hp>0&&u.bl>0){const d=Math.round(u.max*(u.pas==='laststand'?.03:.05)*u.bl);takeDmg(u,d);log(`${nm(u)} bleeds for ${d}`);u.blT--;if(u.blT<=0)u.bl=0}
     if(u.hp>0&&u.ess.has('regen'))healRaw(u,u.max*.05,true);
     for(const f of u.fx)f.n--;u.fx=u.fx.filter(f=>f.n>0);
-    for(const k of['fes','block','mirror','reflectT','rod','bedrock15','ctrT','furyT','molten','silImm','parryCd','smoke','lockT','undying','duskT','spot','nzT'])if(u[k]>0)u[k]--;
+    for(const k of['fes','block','mirror','reflectT','rod','bedrock15','ctrT','furyT','molten','silImm','parryCd','smoke','lockT','undying','duskT','spot','nzT','thornT'])if(u[k]>0)u[k]--;
     if(u.bounty&&u.bounty.t>0)u.bounty.t--;
     if(u.soft&&u.soft.t>0)u.soft.t--;if(u.swapBack){u.swapBack.t--;if(u.swapBack.t<=0){u.row=u.swapBack.row;u.swapBack=null}}
     if(u.cd.ult>0)u.cd.ult--;for(const k in u.ecd||{})if(u.ecd[k]>0)u.ecd[k]--;
     if(!u.side){const r=10+(u.ess.has('clarity')?5:0);u.bar.sta=Math.min(u.bmax.sta,u.bar.sta+r);u.bar.ene=Math.min(u.bmax.ene,u.bar.ene+r)}}
   for(const s of[0,1])if(B.tnt[s]){B.tnt[s].t--;if(B.tnt[s].t<=0)B.tnt[s]=null}
   for(const s of[0,1])if(B.nz&&B.nz[s]){B.nz[s].t--;if(B.nz[s].t<=0)B.nz[s]=null}}
-function autoPrio(u,pm){if(pm.includes('lockdown'))return{id:'lockdown'};if(pm.includes('bounty')&&(u.hp<u.max*.6||Math.random()<.3)){const ts=reachable(u,true);return{id:'bounty',t:[...ts].sort((a,b)=>b.hp-a.hp)[0]}}return null}
+function autoPrio(u,pm){if(pm.includes('lastdance')&&(u.hp<u.max*.75||Math.random()<.4))return{id:'lastdance'};if(pm.includes('lockdown'))return{id:'lockdown'};if(pm.includes('bounty')&&(u.hp<u.max*.6||Math.random()<.3)){const ts=reachable(u,true);return{id:'bounty',t:[...ts].sort((a,b)=>b.hp-a.hp)[0]}}return null}
 async function prioWindow(ord){const done=new Set();for(const u of ord){if(u.side||u.hp<=0)continue;const i=ord.indexOf(u);if(!ord.slice(0,i).some(x=>x.side))continue;
     const pm=u.moves.filter(id=>MOVES[id].prio&&canUse(u,id)===true);if(!pm.length||isSt(u,'sleep')||u.sil)continue;
     let c=B.choose&&!B.auto?await B.choose(u,{prio:pm}):autoPrio(u,pm);if(c&&c.quit){B.quit=1;return done}

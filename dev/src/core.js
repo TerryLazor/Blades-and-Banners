@@ -91,15 +91,19 @@ function fitRows(){const seen={F:0,M:0,B:0};for(const id of S.party){const h=her
 function ensureParty(){S.party=S.party.filter(id=>{const h=hero(id);return h&&!h.dead});if(!S.party.includes(S.me))S.party.unshift(S.me);S.party=S.party.slice(0,5);fitRows()}
 
 // ---- unlocks ----
-const TIER_NEED=10;
-const med2=()=>(S.clears&&S.clears['1_1'])||0;
-function checkUnlocks(rep){
-  if(S.tierDone===1&&med2()>=TIER_NEED){S.tierDone=2;const L=topLvl();
-    for(const k of HK){if(HEROES[k].tier!==2||S.heroes.some(h=>h.key===k))continue;const h=newHero({key:k,cls:HEROES[k].cls,g:HEROES[k].g,lvl:L});autoSpend(h);autoEquip(h);S.heroes.push(h)}
-    rep&&rep.push('Seven more heroes answered your banner! Azariah, Violet, Zuree, Jonathan, Paul, Mortikah and Bjorn have joined you.');return true}
-  if(S.tierDone<1&&S.easyClears>=TIER_NEED){S.tierDone=1;const L=topLvl();
-  for(const k of HK){if(HEROES[k].tier!==1||S.heroes.some(h=>h.key===k))continue;const h=newHero({key:k,cls:HEROES[k].cls,g:HEROES[k].g,lvl:L});autoSpend(h);S.heroes.push(h)}
-  rep&&rep.push('Seven heroes answered your banner! Voltaria, Trutheenah, Zenera, Anthony, Theron, Sidd and Sara have joined you.');return true}return false}
+const TIER_NEED=5;
+// clears counted from S.clears: key 'region_difficulty'
+const clearsAt=(minZ,minD)=>Object.entries(S.clears||{}).reduce((a,[k,v])=>{const[z,d]=k.split('_').map(Number);return a+(z>=minZ&&d>=minD?v:0)},0);
+const TIERS=[null,
+ {need:()=>Math.max(clearsAt(0,0),S.easyClears||0),title:'Raise your banner',rule:()=>`Clear any region on any difficulty ${TIER_NEED} times`,prog:'clears',msg:'Seven heroes answered your banner! Voltaria, Trutheenah, Zenera, Anthony, Theron, Sidd and Sara have joined you.'},
+ {need:()=>clearsAt(1,1),title:'The second banner',rule:()=>`Clear the ${Z[1].n} or any later region on Medium or harder ${TIER_NEED} times`,prog:'Medium-or-harder clears from the '+'Bandit Hideout on',msg:'Seven more heroes answered your banner! Azariah, Violet, Zuree, Jonathan, Paul, Mortikah and Bjorn have joined you.'},
+ {need:()=>clearsAt(2,2),title:'The third banner',rule:()=>`Clear the ${Z[2].n} or any later region on Hard or harder ${TIER_NEED} times`,prog:'Hard-or-harder clears from the '+'Sunken Crypt on',msg:'Astrid, the Last Dancer, has joined you. Statuses that land on her turn into Bleed, and Bleed makes her stronger.'}];
+function tierNames(t){return HK.filter(k=>HEROES[k].tier===t).map(k=>HEROES[k].n)}
+function checkUnlocks(rep){let any=false;
+  for(let t=1;t<TIERS.length;t++){if(S.tierDone>=t)continue;if(S.tierDone<t-1||TIERS[t].need()<TIER_NEED)break;S.tierDone=t;const L=topLvl();
+    for(const k of HK){if(HEROES[k].tier!==t||S.heroes.some(h=>h.key===k))continue;const h=newHero({key:k,cls:HEROES[k].cls,g:HEROES[k].g,lvl:L});autoSpend(h);if(t>1)autoEquip(h);S.heroes.push(h)}
+    rep&&rep.push(TIERS[t].msg);any=true}
+  return any}
 
 // ---- save migration from 0.17 ----
 function migrate(o){const s=fresh();s.mode='normal';s.gold=o.gold||300;s.clan=o.clan||'';s.mirror=o.mirror||0;

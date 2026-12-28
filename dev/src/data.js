@@ -5,7 +5,7 @@ const R=(a,b)=>a+Math.random()*(b-a),RI=(a,b)=>Math.floor(R(a,b+1)),pick=a=>a[Ma
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const KEY='bnb_save_v6',OLDKEY='bnb_save_v5';
-const VER='0.19.0';
+const VER='0.20.0';
 
 // stats: core six take level points; sta/ene are bar sizes
 const CORE=['hp','atk','def','sat','sdf','spd'];
@@ -58,6 +58,7 @@ const PASSIVES={
  resolve:{n:'Resolve',d:'Each time he is hit, +1 Resolve (max 5): +4% damage reduction and +4% ATK per stack. Crits ignore the damage reduction.'},
  nullbrand:{n:'Nullbrand',d:'Takes 15% less special damage. Anyone who hits him with a special attack gets −15% SP.ATK for 2 turns.'},
  omen:{n:'Omen',d:'Immune to Freeze. Her single-target hits move her raven, Alchemy, onto that foe; her allies deal +10% damage to it.'},
+ laststand:{n:'Last Stand',d:'Bleed on her is 3% per stack, up to 5 stacks. +10% ATK per Bleed stack on her. A main status that lands on her becomes 1 Bleed stack instead, until she has 5. Allies\' cleanses don\'t remove her Bleed.'},
  headbutt:{n:'Headbutt',d:'When a melee attacker hits him with a physical move, he headbutts back for 15% ATK with a 10% chance to Sleep. Once per move.'}};
 
 // ---- moves ----
@@ -177,7 +178,7 @@ const MOVES={
  lull:mv('lull','Lull','L','foe',{sc:'sat',d:'60% SP.ATK; 30% chance to Sleep.',run:c=>{if(c.hit(c.t,.6))c.status(c.t,'sleep',.3)}}),
  mourningmist:mv('mourningmist','Mourning Mist','M','foe',{sc:'sat',d:'35% SP.ATK to every foe in the chosen foe\'s row; 20% chance to Sleep each.',run:c=>{const r=c.t.row;c.each(c.foes().filter(x=>x.row===r),t=>{if(c.hit(t,.35,{aoe:1,single:0}))c.status(t,'sleep',.2)})}}),
  nightmare:mv('nightmare','Nightmare','H','foe',{sc:'sat',d:'100% SP.ATK; against a sleeping foe +50% damage and she heals for 20% of the damage.',run:c=>{const sl=c.isSt(c.t,'sleep'),d=c.hit(c.t,sl?1.5:1);if(sl&&d>0)healRaw(c.u,d*.2)}}),
- slumber:mv('slumber','Slumber','H','ally',{af:(u,x)=>x!==u&&!isSt(x,'sleep'),d:'One ally (not herself, not one already asleep) is healed to full HP and cleansed of all statuses including Bleed (not Fester), then sleeps for exactly 2 turns.',run:c=>{const x=c.t;x.st=null;x.bl=0;x.blT=0;x.fx=x.fx.filter(f=>f.v>=0||f.k==='dr');healRaw(x,x.max-x.hp);x.st={k:'sleep',n:1,t:0,fixed:2};c.log(`${c.nm(x)} falls into a healing slumber`)}}),
+ slumber:mv('slumber','Slumber','H','ally',{af:(u,x)=>x!==u&&!isSt(x,'sleep'),d:'One ally (not herself, not one already asleep) is healed to full HP and cleansed of all statuses including Bleed (not Fester), then sleeps for exactly 2 turns.',run:c=>{const x=c.t;x.st=null;if(x.pas!=='laststand'){x.bl=0;x.blT=0}x.fx=x.fx.filter(f=>f.v>=0||f.k==='dr');healRaw(x,x.max-x.hp);x.st={k:'sleep',n:1,t:0,fixed:2};c.log(`${c.nm(x)} falls into a healing slumber`)}}),
  lullaby:mv('lullaby','Lullaby','U','foes',{sc:'sat',d:'80% SP.ATK to every foe; 15% chance to Sleep each.',run:c=>c.each(c.foes(),t=>{if(c.hit(t,.8))c.status(t,'sleep',.15)})}),
 
  // ===== Jonathan =====
@@ -206,6 +207,12 @@ const MOVES={
  thunderstomp:mv('thunderstomp','Thunder Stomp','M','frontrow',{sc:'atk',d:'50% ATK to every foe in the front row; 25% chance to Paralyse each.',run:c=>c.each(c.frontRow(),t=>{if(c.hit(t,.5))c.status(t,'para',.25)})}),
  bloodrage:mv('bloodrage','Blood Rage','H','self',{d:'+25% ATK for 2 turns.',run:c=>c.buff(c.u,'atk',.25,2)}),
  raidercleave:mv('raidercleave','Raider\'s Cleave','H','foe',{sc:'atk',d:'120% ATK; +10% per Bleed stack on the foe, and refreshes its Bleed.',run:c=>{const b=c.t.bl||0;if(c.hit(c.t,1.2*(1+.1*b))&&c.t.bl>0)c.t.blT=3}}),
+// ===== Astrid =====
+ scarletveil:mv('scarletveil','Scarlet Veil','L','ally',{d:'Shields one ally or herself for 10% of her max HP; the next foe to hit them gets 1 Bleed stack.',run:c=>{c.shield(c.t,c.u.max*.1);c.t.veil=1}}),
+ rosethorn:mv('rosethorn','Rose Thorn','M','foe',{sc:'atk',d:'75% ATK and 1 Bleed stack. For 3 turns, 5% of each hit she takes per Bleed stack on herself (up to 25%) is reflected back at the attacker instead.',run:c=>{if(c.hit(c.t,.75))c.bleed(c.t);c.u.thornT=3}}),
+ crimsonarc:mv('crimsonarc','Crimson Arc','M','frontrow',{sc:'atk',d:'60% ATK to every foe in the front row, 1 Bleed stack each.',run:c=>c.each(c.frontRow(),t=>{if(c.hit(t,.6))c.bleed(t)})}),
+ redwaltz:mv('redwaltz','Red Waltz','H','foe',{sc:'atk',d:'3 strikes of 40% ATK; the last adds 1 Bleed stack. +10% damage per Bleed stack on herself.',run:c=>{const m=.4*(1+.1*(c.u.bl||0));for(let i=0;i<3;i++){if(c.t.hp<=0)break;const d=c.hit(c.t,m);if(i===2&&d)c.bleed(c.t)}}}),
+ lastdance:mv('lastdance','Last Dance','U','self',{prio:1,once:1,d:'Priority, once per stage. Blocks everything until her next turn. For the rest of the stage: −25% DEF and SP.DEF, +25% ATK and SPD, +10% armour penetration and 10% life steal. Clears her stat debuffs and makes her immune to new ones.',run:c=>{const u=c.u;blockTurn(u);u.fx=u.fx.filter(f=>f.v>=0);u.dance=1;u.usedOnce=1;c.log(`${c.nm(u)} sheds her armour for the <b>Last Dance</b>`)}}),
  deathcanwait:mv('deathcanwait','Death Can Wait','U','self',{cd:6,d:'For 3 turns he can\'t drop below 1 HP and has 25% life steal. 6-turn cooldown.',run:c=>{c.u.undying=3;c.buff(c.u,'ls',25,3);c.log(`${c.nm(c.u)} refuses to die`)}})
 };
 
@@ -220,7 +227,8 @@ const BASICS={
  jonathan:{n:'Royal Cleave',sc:'atk',m:.6,rcleave:.2,d:'60% ATK to the target, plus 20% ATK to one other foe in the same row and one in the next row back.'},
  paul:{n:'Warden\'s Strike',sc:'sdf',m:.45,d:'45% SP.DEF: his SP.DEF against the target\'s SP.DEF (special).'},
  mortikah:{n:'Raven\'s Peck',sc:'sat',m:.5,d:'50% SP.ATK against SP.DEF. Moves her raven onto the target.'},
- bjorn:{n:'Axe Chop',sc:'atk',m:.7,d:'70% ATK against DEF.'}};
+ bjorn:{n:'Axe Chop',sc:'atk',m:.7,d:'70% ATK against DEF.'},
+ astrid:{n:'Gentle Blade',sc:'atk',m:.8,gentle:1,d:'80% ATK and 1 Bleed stack. Heals her for 5% of the damage per Bleed stack on the target.'}};
 const ROWPEN={warrior:{F:1,M:.85,B:.6},paladin:{F:1,M:.85,B:.6},berserker:{F:1,M:1,B:.6},rogue:{F:1,M:1,B:.75}};
 const AOEROW={F:1,M:.85,B:.7};
 
@@ -248,9 +256,10 @@ const HEROES={
  jonathan:{n:'Jonathan',title:'the Crownless',cls:'warrior',g:'M',tier:2,art:'jonathan',b:{hp:110,def:85,sdf:70,atk:95,sat:15,spd:35,sta:75,ene:15},pas:'resolve',bars:'sta',kit:['ironoath','royalchallenge','sweeping','kneel','crownless'],row:'F'},
  paul:{n:'Paul',title:'the Unbound',cls:'paladin',g:'M',tier:2,art:'paul',b:{hp:110,def:50,sdf:200,atk:20,sat:20,spd:20,sta:40,ene:40},pas:'nullbrand',bars:'ene',kit:['spellward','unbind','dispel','hushblade','nullzone'],row:'F'},
  mortikah:{n:'Mortikah',title:'the Raven Diva',cls:'bard',g:'F',tier:2,art:'mortikah',b:{hp:60,def:45,sdf:80,atk:15,sat:105,spd:75,sta:20,ene:100},pas:'omen',imm:'freeze',bars:'ene',kit:['chillingverse','spotlight','encore','murder','wintersaria'],row:'B'},
- bjorn:{n:'Bjorn',title:'the Iron Skull',cls:'berserker',g:'M',tier:2,art:'bjorn',b:{hp:105,def:45,sdf:30,atk:125,sat:10,spd:55,sta:110,ene:20},pas:'headbutt',bars:'sta',ultcd:6,kit:['hookingaxe','thunderstomp','bloodrage','raidercleave','deathcanwait'],row:'F'}};
+ bjorn:{n:'Bjorn',title:'the Iron Skull',cls:'berserker',g:'M',tier:2,art:'bjorn',b:{hp:105,def:45,sdf:30,atk:125,sat:10,spd:55,sta:110,ene:20},pas:'headbutt',bars:'sta',ultcd:6,kit:['hookingaxe','thunderstomp','bloodrage','raidercleave','deathcanwait'],row:'F'},
+ astrid:{n:'Astrid',title:'the Last Dancer',cls:'warrior',g:'F',tier:3,art:'astrid',alt:'astrid_dance',b:{hp:85,def:70,sdf:70,atk:85,sat:15,spd:85,sta:75,ene:15},pas:'laststand',bars:'sta',kit:['scarletveil','rosethorn','crimsonarc','redwaltz','lastdance'],row:'F'}};
 const HK=Object.keys(HEROES);
-const COMING=[['Astrid','Warrior · statuses turn into Bleed']];
+const COMING=[['More heroes','Designed to be worth unlocking']];
 
 // ---- statuses ----
 const STS={burn:{n:'Burned',c:'#ffb07a'},freeze:{n:'Frozen',c:'#9fd3f5'},para:{n:'Paralysed',c:'#f5e06b'},poison:{n:'Poisoned',c:'#9ccc65'},sleep:{n:'Asleep',c:'#c5b8f0'}};
